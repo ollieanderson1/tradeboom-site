@@ -193,7 +193,7 @@ function paint(S){
   }
   $("st-asof").textContent=S.asOf?fmtD(S.asOf):"—";
   if(ser.length>=2)drawChart(ser);
-  else if(S.bench&&S.bench.length>=2)drawBench(S.bench);
+  else if(S.bench&&S.bench.length>=2)drawBench(S.bench,S.backtest);
   else drawChart(ser);
   drawHoldings(S.holdings||[]);
   drawSectors(S.holdings||[]);
@@ -260,13 +260,19 @@ ${xl}
 }
 
 
-/* Live benchmark chart: real VOO closes until the 2027 race chart takes over. */
-function drawBench(B){
+/* Preseason chart: real S&P closes, plus the current book backtested over the
+   same window (clearly labeled hypothetical). Hands off to the race chart Jan 1. */
+function drawBench(B,BT){
   const el=$("chart");
-  const W=960,H=300,L=46,Rr=84,Tt=30,Bm=26,n=B.length;
-  const base=B[0].px;
-  const S=B.map(p=>({date:p.date,v:100*(p.px/base)-100}));
-  let lo=Math.min(0,...S.map(p=>p.v)),hi=Math.max(0,...S.map(p=>p.v));
+  const btMap={};(BT||[]).forEach(p=>btMap[p.date]=p.ix);
+  const i0=B.findIndex(p=>btMap[p.date]!=null);
+  const hasBT=i0>=0&&(BT||[]).length>=2;
+  const d0=hasBT?B[i0].date:B[0].date;
+  const px0=hasBT?B[i0].px:B[0].px, ix0=hasBT?btMap[d0]:1;
+  const S=B.map(p=>({date:p.date,sp:100*(p.px/px0)-100,me:(hasBT&&btMap[p.date]!=null)?100*(btMap[p.date]/ix0)-100:null,px:p.px}));
+  const W=960,H=300,L=46,Rr=94,Tt=30,Bm=26,n=S.length;
+  const all=S.flatMap(p=>p.me!=null?[p.sp,p.me]:[p.sp]);
+  let lo=Math.min(0,...all),hi=Math.max(0,...all);
   const pad=(hi-lo)*0.12||1;lo-=pad;hi+=pad;
   const X=i=>L+(W-L-Rr)*(n===1?0:i/(n-1));
   const Y=v=>Tt+(H-Tt-Bm)*(1-(v-lo)/(hi-lo));
@@ -277,19 +283,30 @@ function drawBench(B){
     g+=`<line x1="${L}" y1="${y}" x2="${W-Rr}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
     ticks+=`<text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--dim)">${v.toFixed(0)}%</text>`;
   }
-  const path=S.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
+  const spPath=S.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.sp).toFixed(1)).join(" ");
+  let mePath="",started=false;
+  S.forEach((p,i)=>{ if(p.me==null)return; mePath+=(started?"L":"M")+X(i).toFixed(1)+" "+Y(p.me).toFixed(1)+" "; started=true; });
   const lastP=S[n-1];
+  const cap=hasBT
+    ?`PRESEASON BACKTEST — today's holdings as if held since ${fmtD(d0)} (hypothetical) vs the S&amp;P 500 · real race starts Jan 1`
+    :`THE OPPONENT, WARMING UP — S&amp;P 500 (VOO), last ${n} market days · the race chart starts Jan 1`;
+  const meEnd=hasBT&&lastP.me!=null?`
+<circle cx="${X(n-1)}" cy="${Y(lastP.me)}" r="4" fill="var(--p1)" stroke="var(--bg)" stroke-width="2"/>
+<text x="${X(n-1)+8}" y="${Y(lastP.me)+4}" font-size="11" font-weight="700" font-family="IBM Plex Mono,monospace" fill="var(--p1)">MY BOOK ${(lastP.me>=0?"+":"")+lastP.me.toFixed(1)}%</text>`:"";
   const xl=[0,Math.floor((n-1)/2),n-1].filter((v,i,a)=>a.indexOf(v)===i)
     .map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--dim)">${fmtD(S[i].date)}</text>`).join("");
   const zy=Y(0);
   el.innerHTML=
-`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="S&P 500 benchmark, real VOO closing prices">
-<text x="${L}" y="16" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--dim)">THE OPPONENT, WARMING UP — S&amp;P 500 (VOO), last ${n} market days · the race chart starts Jan 1</text>
+`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preseason: current holdings backtested against the S&P 500">
+<defs><filter id="glowb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<text x="${L}" y="16" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--dim)">${cap}</text>
 ${g}${ticks}
 <line x1="${L}" y1="${zy}" x2="${W-Rr}" y2="${zy}" stroke="var(--axis)" stroke-width="1"/>
-<path d="${path}" fill="none" stroke="var(--cpu)" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="${X(n-1)}" cy="${Y(lastP.v)}" r="4" fill="var(--cpu)" stroke="var(--bg)" stroke-width="2"/>
-<text x="${X(n-1)+8}" y="${Y(lastP.v)+4}" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--cpu)">S&amp;P ${(lastP.v>=0?"+":"")+lastP.v.toFixed(1)}%</text>
+<path d="${spPath}" fill="none" stroke="var(--cpu)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>
+${mePath?`<path d="${mePath}" fill="none" stroke="var(--p1)" stroke-width="2.5" stroke-linejoin="round" filter="url(#glowb)"/>`:""}
+<circle cx="${X(n-1)}" cy="${Y(lastP.sp)}" r="4" fill="var(--cpu)" stroke="var(--bg)" stroke-width="2"/>
+<text x="${X(n-1)+8}" y="${Y(lastP.sp)+4}" font-size="11" font-family="IBM Plex Mono,monospace" fill="var(--cpu)">S&amp;P ${(lastP.sp>=0?"+":"")+lastP.sp.toFixed(1)}%</text>
+${meEnd}
 ${xl}
 <line id="xh" x1="0" x2="0" y1="${Tt}" y2="${H-Bm}" stroke="var(--axis)" stroke-width="1" style="display:none"/>
 <rect id="hit" x="${L}" y="0" width="${W-L-Rr}" height="${H}" fill="transparent"/>
@@ -303,7 +320,8 @@ ${xl}
     const p=S[i];
     xh.setAttribute("x1",X(i));xh.setAttribute("x2",X(i));xh.style.display="block";
     tip.style.display="block";
-    tip.innerHTML=`<div class="t-date">${esc(fmtD(p.date))}</div><div><span style="color:var(--cpu)">S&amp;P ${esc((p.v>=0?"+":"")+p.v.toFixed(2))}%</span> · $${esc(B[i].px.toFixed(2))}</div>`;
+    const mine=p.me!=null?`<b style="color:var(--p1)">MY BOOK ${esc((p.me>=0?"+":"")+p.me.toFixed(2))}%</b> · `:"";
+    tip.innerHTML=`<div class="t-date">${esc(fmtD(p.date))}</div><div>${mine}<span style="color:var(--cpu)">S&amp;P ${esc((p.sp>=0?"+":"")+p.sp.toFixed(2))}%</span></div>`;
     const wrap=$("chart-wrap").getBoundingClientRect();
     let tx=X(i)*(r.width/W)+12;if(tx+tip.offsetWidth>wrap.width)tx-=tip.offsetWidth+24;
     tip.style.left=tx+"px";tip.style.top="8px";
