@@ -88,6 +88,9 @@ table.tb-t{width:100%;border-collapse:collapse;font-size:13px;}
 .wbar{height:6px;border-radius:2px;background:var(--p1);display:inline-block;vertical-align:middle;margin-right:8px;box-shadow:var(--glow-p1);}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
 @media(max-width:760px){.two-col{grid-template-columns:1fr;}.hero-num{font-size:34px;}.brand{font-size:18px;}}
+.runway{width:100vw;margin:34px calc(50% - 50vw) 0;background:#0A0D1E;
+border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow:hidden;line-height:0;}
+#runway{width:100%;height:114px;display:block;image-rendering:pixelated;}
 footer{color:var(--dim);font-size:11px;margin-top:30px;text-align:center;}
 footer a{color:var(--dim);}
 a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:2px;}
@@ -151,9 +154,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
   <p>Benchmark: a <strong style="color:var(--ink);">shadow VOO portfolio</strong> — every dollar deposited buys VOO the same day, every withdrawal sells it. My return is time-weighted (unitized), so deposits don't inflate it. Both lines start at 0% on Jan 1, 2027. Prices are official daily closes (Finnhub), refreshed automatically each market day; dividends are folded into the benchmark as a total-return adjustment. This page shows percentages only — dollar amounts and share counts are never published. The arcade skin is for fun; the numbers are real life. None of this is investment advice.</p>
 </section>
 
-<div style="text-align:center;margin-top:30px;">
-  <img src="runner.gif" alt="Pixel runner jumping over bears and collecting dollar bills" width="500" style="max-width:100%;border:1px solid var(--border);border-radius:10px;image-rendering:pixelated;">
-</div>
+<div class="runway" aria-hidden="true"><canvas id="runway"></canvas></div>
 
 <footer>TRADEBOOM · © 2027 TradeBoom · <a href="admin.html" rel="nofollow">admin</a></footer>
 </div>
@@ -471,6 +472,133 @@ function drawLog(T,C){
   const EMPTY={asOf:null,series:[],holdings:[],board:[],T:[],C:[]};
   fetch("public.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();})
     .then(S=>paint(S&&S.series?S:EMPTY)).catch(()=>paint(EMPTY));
+})();
+
+/* Runway: full-width pixel ticker — the TradeBoom runner hurdles bears and grabs bills. */
+(function(){
+const cv=document.getElementById("runway");if(!cv)return;
+const ctx=cv.getContext("2d");
+const PAL={K:"#080A18",C:"#2DE2FF",D:"#0E8FAF",A:"#FFB000",W:"#EAF2FF",G:"#8A93B8",R:"#962D3E",r:"#BE4658",E:"#3BFF6F",e:"#169642"};
+const grid=s=>s.trim().split("\n");
+const TORSO=grid(`......KKKK......
+.....KCCCCK.....
+....KCCCCCCK....
+....KCAAAAWK....
+....KCCCCCCK....
+.....KDDDDK.....
+....KDCCCCDK....
+...KCDCCCCDCK...
+...KCDCACCDCK...
+...KCDCCCCDCK...
+...KCDDDDDDCK...
+....KDCCCCDK....
+....KDCCCCDK....`);
+const RUN1=TORSO.concat(grid(`....KCK..KCK....
+...KCK....KCK...
+...KDK.....KDK..
+..KDK......KDK..
+..KDDK.....KDDK.
+..KAAK.....KAAK.
+...KK.......KK..`));
+const RUN2=TORSO.concat(grid(`.....KCKKCK.....
+.....KCKKCK.....
+.....KDKKDK.....
+....KDDKKDDK....
+....KAAKKAAK....
+.....KK..KK.....`));
+const JUMP=grid(`......KKKK......
+.....KCCCCK.....
+....KCCCCCCK....
+....KCAAAAWK....
+....KCCCCCCK....
+.....KDDDDK.....
+....KDCCCCDKKKKK
+...KCDCCCCDCGGGK
+...KCDCACCDKGWGK
+...KCDCCCCDKKKKK
+...KCDDDDDDCK...
+....KDCCCCDK....
+....KDCCCCDK....
+....KDCCCCDK....
+...KDCKKKKCDK...
+..KDCK....KCDK..
+..KDDK....KDDK..
+..KAAK....KAAK..
+..KAAK....KAAK..
+...KK......KK...`);
+const BEAR=grid(`...KK.....KK..
+..KRRK...KRRK.
+..KRRRRRRRRRK.
+.KRWKRRRRRRRRK
+.KRRRKRRRRRRRK
+.KRrRRRRRRRRRK
+..KRRKRRRKRRK.
+..KRK..KRK.KRK
+..KKK..KKK.KKK`);
+const BILL=grid(`KKKKKKKK
+KEeEEeEK
+KEeWWeEK
+KEeEEeEK
+KKKKKKKK`);
+function blit(g,ox,oy){for(let y=0;y<g.length;y++){const row=g[y];for(let x=0;x<row.length;x++){const c=row[x];if(c==="."||c===" ")continue;ctx.fillStyle=PAL[c];ctx.fillRect(ox+x,oy+y,1,1);}}}
+const SC=3,HL=38,GROUND=34,RX=12,SPEED=34;
+let W=0,stars=[];
+function size(){
+  const w=cv.clientWidth||cv.parentElement.clientWidth||960;
+  W=Math.ceil(w/SC);cv.width=W;cv.height=HL;
+  stars=[];for(let i=0;i<Math.floor(W/9);i++)stars.push([Math.floor(Math.random()*W),Math.floor(Math.random()*(GROUND-8)),Math.random()<.5?1:2]);
+}
+size();addEventListener("resize",size);
+let objs=[],nextAt=40,scroll=0,jt=-1,runT=0,sparks=[];
+function spawn(){
+  const r=Math.random();
+  if(r<.45)objs.push({k:"bear",x:W+nextAt});
+  else if(r<.8)objs.push({k:"bill",x:W+nextAt,y:GROUND-14-Math.floor(Math.random()*6)});
+  else{objs.push({k:"bear",x:W+nextAt});objs.push({k:"bill",x:W+nextAt+2,y:GROUND-26});}
+  nextAt=36+Math.random()*60;
+}
+spawn();
+const JT=.9,JH=15;
+function runnerDY(){return jt<0?0:-Math.round(JH*Math.sin(Math.PI*jt/JT));}
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dx=SPEED*dt;scroll+=dx;runT+=dt;
+  nextAt-=dx;if(nextAt<=0)spawn();
+  objs.forEach(o=>o.x-=dx);objs=objs.filter(o=>o.x>-20);
+  if(jt>=0){jt+=dt;if(jt>JT)jt=-1;}
+  if(jt<0)for(const o of objs)if(o.k==="bear"&&o.x-RX>4&&o.x-RX<26){jt=0;break;}
+  const dy=runnerDY(),top=GROUND-22+dy;
+  for(const o of objs){
+    if(o.k==="bill"&&o.x<RX+16&&o.x+8>RX+2&&o.y+5>top&&o.y<top+22){
+      o.dead=1;sparks.push({x:o.x+4,y:o.y+2,a:0});
+    }
+  }
+  objs=objs.filter(o=>!o.dead);
+  sparks.forEach(s=>s.a+=dt);sparks=sparks.filter(s=>s.a<.25);
+  draw(dy);
+  requestAnimationFrame(tick);
+}
+function draw(dy){
+  ctx.fillStyle="#0A0D1E";ctx.fillRect(0,0,W,HL);
+  ctx.fillStyle="#2A325A";for(const[sx,sy,tw]of stars)ctx.fillRect(sx,sy,1,1);
+  ctx.fillStyle="#232A4D";ctx.fillRect(0,GROUND,W,1);
+  ctx.fillStyle="#1A203C";const off=Math.floor(scroll)%8;for(let x=-off;x<W;x+=8)ctx.fillRect(x,GROUND+2,3,1);
+  for(const o of objs){
+    if(o.k==="bear")blit(BEAR,Math.round(o.x),GROUND-9);
+    else blit(BILL,Math.round(o.x),o.y+Math.round(Math.sin(scroll*.2+o.x)));
+  }
+  const pose=jt>=0?JUMP:(Math.floor(runT/.13)%2?RUN2:RUN1);
+  blit(pose,RX,GROUND-22+dy);
+  ctx.fillStyle=PAL.E;
+  for(const s of sparks){const r=1+Math.floor(s.a*16);
+    ctx.fillRect(s.x,s.y-r,1,1);ctx.fillRect(s.x,s.y+r,1,1);ctx.fillRect(s.x-r,s.y,1,1);ctx.fillRect(s.x+r,s.y,1,1);
+    if(s.a<.1){ctx.fillStyle=PAL.W;ctx.fillRect(s.x-1,s.y-1,2,2);ctx.fillStyle=PAL.E;}
+  }
+}
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+  objs=[{k:"bear",x:RX+60},{k:"bill",x:RX+34,y:GROUND-20}];draw(0);
+}else requestAnimationFrame(tick);
 })();
 </script>
 </body>
