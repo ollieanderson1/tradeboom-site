@@ -109,11 +109,11 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
   <div class="hero-top">
     <div>
       <div id="hero-num" class="hero-num">—</div>
-      <div id="hero-sub" class="hero-sub">vs. the S&amp;P 500 — shadow VOO, same dollars, same days</div>
+      <div id="hero-sub" class="hero-sub">vs. the S&amp;P 500 — my moves vs. the index, same start line</div>
     </div>
     <div class="statrow">
       <div class="stat"><div class="v" id="st-me">—</div><div class="k">My 2027 return</div></div>
-      <div class="stat"><div class="v" id="st-sp">—</div><div class="k">S&amp;P 500 (shadow VOO)</div></div>
+      <div class="stat"><div class="v" id="st-sp">—</div><div class="k">S&amp;P 500 (VOO, total return)</div></div>
       <div class="stat"><div class="v" id="st-days">—</div><div class="k">Days into season</div></div>
       <div class="stat"><div class="v" id="st-asof">—</div><div class="k">Prices as of</div></div>
     </div>
@@ -151,7 +151,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
 
 <section class="card" aria-label="Methodology" style="font-size:12px;color:var(--dim);">
   <h2>HOW THE SCORE IS KEPT</h2>
-  <p>Benchmark: a <strong style="color:var(--ink);">shadow VOO portfolio</strong> — every dollar deposited buys VOO the same day, every withdrawal sells it. My return is time-weighted (unitized), so deposits don't inflate it. Both lines start at 0% on Jan 1, 2027. Prices are official daily closes (Finnhub), refreshed automatically each market day; dividends are folded into the benchmark as a total-return adjustment. This page shows percentages only — dollar amounts and share counts are never published. The arcade skin is for fun; the numbers are real life. None of this is investment advice.</p>
+  <p>Benchmark: <strong style="color:var(--ink);">the S&amp;P 500 itself</strong>, tracked through VOO with dividends reinvested (total return). It just runs — my buys and sells never touch it. My return is time-weighted (unitized), so deposits and withdrawals don't inflate or deflate it; only my picks move my line. Both lines start at 0% on Jan 1, 2027. Prices are official daily closes (Finnhub), refreshed automatically each market day; dividends are folded into the benchmark as a total-return adjustment. This page shows percentages only — dollar amounts and share counts are never published. The arcade skin is for fun; the numbers are real life. None of this is investment advice.</p>
 </section>
 
 <div class="runway" aria-hidden="true"><canvas id="runway"></canvas></div>
@@ -223,7 +223,7 @@ function paint(S){
     const lead=last.me-last.sp;
     hn.textContent=(lead>0?"+":"")+lead.toFixed(2)+" pts";
     hn.className="hero-num "+(lead>=0?"pos":"neg");
-    $("hero-sub").textContent=(lead>=0?"ahead of":"behind")+" the S&P 500 — shadow VOO, same dollars, same days";
+    $("hero-sub").textContent=(lead>=0?"ahead of":"behind")+" the S&P 500 — my moves vs. the index, same start line";
     $("st-me").textContent=fmtPct(last.me,true);
     $("st-sp").textContent=fmtPct(last.sp,true);
     const d0=new Date(SEASON_START),d1=new Date(last.date);
