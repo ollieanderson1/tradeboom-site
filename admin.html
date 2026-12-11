@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeBoom Admin</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;
+--surface:#ffffff;--plane:#f9f9f9;--ink:#191919;--ink2:#666666;
+--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+--s1:#257de0;--up:#006c10;--down:#dc3c3d;}
+:root[data-theme="dark"]{color-scheme:dark;
+--surface:#191919;--plane:#0b0b0b;--ink:#efefef;--ink2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);
+--s1:#338ced;--up:#53c556;--down:#dc3c3d;}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 64px;}
+h1{font-size:20px;padding-top:24px;}
+h1 .boom{color:var(--s1);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:16px;}
+.card h2{margin:0 0 10px;font-size:15px;}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end;}
+.frm label{display:block;font-size:12px;color:var(--ink2);margin-bottom:3px;}
+.frm input,.frm select{width:100%;box-sizing:border-box;background:var(--plane);border:1px solid var(--border);border-radius:8px;color:var(--ink);padding:8px;font:inherit;font-size:14px;}
+.frm .full{grid-column:1/-1;}
+.btn{background:var(--s1);color:#fff;border:none;border-radius:8px;padding:9px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.btn.ghost{background:transparent;color:var(--ink2);border:1px solid var(--border);}
+.btn:disabled{opacity:.5;cursor:default;}
+.hint{font-size:12px;color:var(--ink2);margin-top:6px;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th{text-align:left;color:var(--ink2);font-weight:600;font-size:12px;border-bottom:1px solid var(--axis);padding:6px 8px;}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums;}
+td.num,th.num{text-align:right;}
+.pos{color:var(--up);} .neg{color:var(--down);}
+.tick{font-weight:700;}
+.del{background:none;border:none;color:var(--ink2);cursor:pointer;font:inherit;padding:0 6px;border-radius:4px;}
+.del.armed{color:#fff;background:var(--down);font-size:12px;}
+.stat{display:inline-block;margin-right:24px;}
+.stat .v{font-size:20px;font-weight:700;}
+.stat .k{font-size:11px;color:var(--ink2);}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--plane);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90%;}
+#toast.show{opacity:1;}
+#status{font-size:13px;color:var(--ink2);}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>TRADE<span class="boom">BOOM</span> admin <span id="status"></span></h1>
+
+<div class="card" id="setup">
+  <h2>Connection</h2>
+  <div class="frm">
+    <div><label for="gh-owner">GitHub user</label><input id="gh-owner" placeholder="your-github-username"></div>
+    <div><label for="gh-repo">Private data repo</label><input id="gh-repo" value="tradeboom-data"></div>
+    <div class="full"><label for="gh-pat">GitHub token (fine-grained, Contents read/write on that repo only)</label><input id="gh-pat" type="password" placeholder="github_pat_…"></div>
+    <div class="full"><label for="fh-key">Finnhub API key (optional — enables "Fetch prices now")</label><input id="fh-key" type="password" placeholder="finnhub key"></div>
+    <div><button class="btn" id="connect">Connect &amp; load</button></div>
+  </div>
+  <p class="hint">Everything here is stored only in this browser (localStorage) — never in the repo or on the site. The public page never sees any of it.</p>
+</div>
+
+<div class="card" id="overview" style="display:none;">
+  <h2>Overview (owner view — real dollars)</h2>
+  <div id="stats"></div>
+  <p class="hint" id="asof"></p>
+  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="btn" id="fetch-prices">Fetch prices now (Finnhub)</button>
+    <button class="btn ghost" id="reload">Reload from repo</button>
+  </div>
+  <p class="hint">The nightly GitHub Action does this automatically after each close and republishes the public page. This button is for mid-day curiosity or missed days.</p>
+</div>
+
+<div class="card" id="trade-card" style="display:none;">
+  <h2>Log a trade</h2>
+  <form id="f-trade" class="frm">
+    <div><label>Date</label><input id="t-date" type="date" required></div>
+    <div><label>Side</label><select id="t-side"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+    <div><label>Ticker</label><input id="t-ticker" placeholder="NVDA" required maxlength="8" style="text-transform:uppercase"></div>
+    <div><label>Shares</label><input id="t-shares" type="number" step="any" min="0" required></div>
+    <div><label>Price/share $</label><input id="t-price" type="number" step="any" min="0" required></div>
+    <div><label>Sector</label><select id="t-sector"></select></div>
+    <div><label>Type</label><select id="t-tag"><option value="active">Active pick</option><option value="index">Index</option></select></div>
+    <div class="full"><label>Why? (one honest line — this goes on the public site)</label><input id="t-note" maxlength="200"></div>
+    <div><button class="btn" type="submit">Log trade</button></div>
+  </form>
+  <p class="hint">If a buy exceeds logged cash, a matching deposit is auto-added the same day so the benchmark gets the same dollars.</p>
+  <h2 style="margin-top:18px;">Log cash in / out</h2>
+  <form id="f-cash" class="frm">
+    <div><label>Date</label><input id="c-date" type="date" required></div>
+    <div><label>Amount $ (negative = withdrawal)</label><input id="c-amt" type="number" step="any" required></div>
+    <div><button class="btn" type="submit">Log cash flow</button></div>
+  </form>
+</div>
+
+<div class="card" id="holdings-card" style="display:none;">
+  <h2>Holdings</h2>
+  <div id="holdings"></div>
+</div>
+
+<div class="card" id="log-card" style="display:none;">
+  <h2>Entries</h2>
+  <div id="entries"></div>
+</div>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="compute.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt$=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct=(v,s)=>((s&&v>0?"+":"")+v.toFixed(2)+"%");
+let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),4000);}
+const LS=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
+const LSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+const FILES={trades:"data/trades.json",cashflows:"data/cashflows.json",prices:"data/prices.json",config:"data/config.json"};
+let state={trades:[],cashflows:[],prices:[],config:{startDate:"2027-01-01",benchAdj:1}};
+let shas={};
+const cfg={owner:"",repo:"",pat:"",fh:""};
+
+function api(path,opts){
+  return fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`,{
+    headers:{Authorization:"Bearer "+cfg.pat,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opts&&opts.headers||{})},
+    method:(opts&&opts.method)||"GET",body:opts&&opts.body});
+}
+async function loadFile(path){
+  const r=await api(path);
+  if(r.status===404)return {data:null,sha:null};
+  if(!r.ok)throw new Error("GitHub "+r.status+" on "+path);
+  const j=await r.json();
+  shas[path]=j.sha;
+  const txt=decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))));
+  return {data:JSON.parse(txt),sha:j.sha};
+}
+async function saveFile(path,obj,msg){
+  const content=btoa(unescape(encodeURIComponent(JSON.stringify(obj,null,1))));
+  const body={message:msg,content:content};
+  if(shas[path])body.sha=shas[path];
+  const r=await api(path,{method:"PUT",body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("GitHub save failed ("+r.status+") on "+path);
+  const j=await r.json();shas[path]=j.content.sha;
+}
+
+async function loadAll(){
+  $("status").textContent="loading…";
+  const [t,c,p,cf]=await Promise.all([loadFile(FILES.trades),loadFile(FILES.cashflows),loadFile(FILES.prices),loadFile(FILES.config)]);
+  state.trades=t.data||[];state.cashflows=c.data||[];state.prices=p.data||[];
+  if(cf.data)state.config=cf.data;
+  $("status").textContent="connected · "+cfg.owner+"/"+cfg.repo;
+  ["overview","trade-card","holdings-card","log-card"].forEach(id=>$(id).style.display="block");
+  render();
+}
+
+function R(){return TBCompute.compute({trades:state.trades,cashflows:state.cashflows,priceDays:state.prices,startDate:state.config.startDate});}
+
+function render(){
+  const r=R();
+  const lead=r.last?(r.last.me-r.last.sp):null;
+  $("stats").innerHTML=
+    `<span class="stat"><span class="v">${esc(fmt$(r.value))}</span><br><span class="k">Portfolio value</span></span>`+
+    `<span class="stat"><span class="v">${esc(fmt$(r.shadowVal))}</span><br><span class="k">Shadow VOO value</span></span>`+
+    `<span class="stat"><span class="v">${esc(fmt$(r.cash))}</span><br><span class="k">Cash</span></span>`+
+    (r.last?`<span class="stat"><span class="v ${lead>=0?"pos":"neg"}">${(lead>0?"+":"")+lead.toFixed(2)} pts</span><br><span class="k">vs S&amp;P 2027</span></span>`:"");
+  $("asof").textContent=r.asOf?("Prices as of "+r.asOf+" · benchAdj "+(state.config.benchAdj||1)):"No price days yet — hit Fetch prices now.";
+  const H=r.holdings;
+  $("holdings").innerHTML=H.length?`<table><thead><tr><th>Ticker</th><th>Sector</th><th class="num">Shares</th><th class="num">Avg cost</th><th class="num">Last</th><th class="num">Value</th><th class="num">Weight</th><th class="num">Return</th></tr></thead><tbody>`+
+    H.map(h=>`<tr><td class="tick">${esc(h.tk)}</td><td>${esc(h.sector)}</td><td class="num">${h.tk==="CASH"?"—":h.sh}</td><td class="num">${h.tk==="CASH"?"—":esc(fmt$(h.avg))}</td><td class="num">${h.tk==="CASH"?"—":esc(fmt$(h.px))}</td><td class="num">${esc(fmt$(h.val))}</td><td class="num">${(r.value>0?100*h.val/r.value:0).toFixed(1)}%</td><td class="num">${h.tk==="CASH"?"—":`<span class="${h.ret>=0?"pos":"neg"}">${esc(fmtPct(h.ret,true))}</span>`}</td></tr>`).join("")+"</tbody></table>":'<p class="hint">No positions yet.</p>';
+  const items=[];
+  state.trades.forEach((t,i)=>items.push({d:t.date,h:`<tr><td>${esc(t.date)}</td><td>${t.side==="buy"?"Buy":"Sell"} <span class="tick">${esc(t.ticker)}</span></td><td class="num">${t.shares} @ ${esc(fmt$(t.price))}</td><td style="color:var(--ink2);font-size:13px;">${esc(t.note||"")}</td><td><button class="del" data-k="trades" data-i="${i}">×</button></td></tr>`}));
+  state.cashflows.forEach((c,i)=>items.push({d:c.date,h:`<tr><td>${esc(c.date)}</td><td>${c.amount>=0?"Deposit":"Withdrawal"}${c.auto?" (auto)":""}</td><td class="num">${esc(fmt$(Math.abs(c.amount)))}</td><td></td><td><button class="del" data-k="cashflows" data-i="${i}">×</button></td></tr>`}));
+  items.sort((a,b)=>a.d<b.d?1:-1);
+  $("entries").innerHTML=items.length?`<table><tbody>${items.map(x=>x.h).join("")}</tbody></table>`:'<p class="hint">Nothing logged yet.</p>';
+}
+
+$("connect").addEventListener("click",async()=>{
+  cfg.owner=$("gh-owner").value.trim();cfg.repo=$("gh-repo").value.trim();cfg.pat=$("gh-pat").value.trim();cfg.fh=$("fh-key").value.trim();
+  if(!cfg.owner||!cfg.repo||!cfg.pat){toast("Fill in user, repo and token.");return;}
+  LSet("tb-owner",cfg.owner);LSet("tb-repo",cfg.repo);LSet("tb-pat",cfg.pat);LSet("tb-fh",cfg.fh);
+  try{await loadAll();toast("Connected.");}catch(e){toast(e.message||"Couldn't connect.");$("status").textContent="";}
+});
+$("reload").addEventListener("click",()=>loadAll().then(()=>toast("Reloaded.")).catch(e=>toast(e.message)));
+
+(function init(){
+  $("gh-owner").value=LS("tb-owner");$("gh-repo").value=LS("tb-repo")||"tradeboom-data";
+  $("gh-pat").value=LS("tb-pat");$("fh-key").value=LS("tb-fh");
+  const today=new Date().toISOString().slice(0,10);
+  $("t-date").value=today;$("c-date").value=today;
+  const sel=$("t-sector");
+  sel.innerHTML='<option value="">Auto / pick…</option>'+TBCompute.GICS.map(s=>`<option>${esc(s)}</option>`).join("")+'<option>Index fund</option><option>Other</option>';
+  $("t-ticker").addEventListener("input",()=>{
+    const tk=$("t-ticker").value.toUpperCase().trim();
+    const s=TBCompute.sectorOf(tk);if(s)sel.value=s;
+    $("t-tag").value=TBCompute.INDEX_FUNDS[tk]?"index":"active";
+  });
+  if(LS("tb-pat")&&LS("tb-owner")){cfg.owner=LS("tb-owner");cfg.repo=LS("tb-repo")||"tradeboom-data";cfg.pat=LS("tb-pat");cfg.fh=LS("tb-fh");loadAll().catch(e=>toast(e.message));}
+})();
+
+$("f-trade").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const t={date:$("t-date").value,side:$("t-side").value,ticker:$("t-ticker").value.toUpperCase().trim(),
+    shares:parseFloat($("t-shares").value),price:parseFloat($("t-price").value),
+    sector:$("t-sector").value||TBCompute.sectorOf($("t-ticker").value.toUpperCase().trim())||"Other",
+    tag:$("t-tag").value,note:$("t-note").value.trim()};
+  if(!t.ticker||!(t.shares>0)||!(t.price>=0))return;
+  try{
+    if(t.side==="buy"){
+      const r=R();const cost=t.shares*t.price;
+      if(r.cash<cost-0.005){
+        state.cashflows.push({date:t.date,amount:Math.round((cost-Math.max(0,r.cash))*100)/100,auto:true});
+        await saveFile(FILES.cashflows,state.cashflows,"auto deposit "+t.date);
+      }
+    }
+    state.trades.push(t);
+    await saveFile(FILES.trades,state.trades,"trade "+t.side+" "+t.ticker+" "+t.date);
+    toast("Trade logged & committed.");$("f-trade").reset();$("t-date").value=new Date().toISOString().slice(0,10);render();
+  }catch(e){toast(e.message);}
+});
+$("f-cash").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const c={date:$("c-date").value,amount:parseFloat($("c-amt").value),auto:false};
+  if(!isFinite(c.amount)||c.amount===0)return;
+  try{state.cashflows.push(c);await saveFile(FILES.cashflows,state.cashflows,"cashflow "+c.date);toast("Cash flow logged & committed.");$("f-cash").reset();$("c-date").value=new Date().toISOString().slice(0,10);render();}
+  catch(e){toast(e.message);}
+});
+$("entries").addEventListener("click",async ev=>{
+  const b=ev.target.closest(".del");if(!b)return;
+  if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="delete?";setTimeout(()=>{b.classList.remove("armed");b.textContent="×";},4000);return;}
+  const k=b.dataset.k,i=+b.dataset.i;
+  try{state[k].splice(i,1);await saveFile(FILES[k],state[k],"delete entry");toast("Deleted.");render();}
+  catch(e){toast(e.message);}
+});
+$("fetch-prices").addEventListener("click",async()=>{
+  if(!cfg.fh){toast("Add your Finnhub key in Connection first.");return;}
+  const r=R();
+  const tks=new Set(["VOO"]);
+  state.trades.forEach(t=>tks.add(t.ticker));
+  r.holdings.forEach(h=>{if(h.tk!=="CASH")tks.add(h.tk);});
+  $("fetch-prices").disabled=true;
+  try{
+    const quotes={};
+    for(const tk of tks){
+      const resp=await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(tk)}&token=${encodeURIComponent(cfg.fh)}`);
+      if(!resp.ok)continue;
+      const q=await resp.json();
+      if(q&&q.c>0)quotes[tk]=q.c;
+      await new Promise(res=>setTimeout(res,1100)); // stay under free-tier rate limit
+    }
+    if(!quotes.VOO){toast("Couldn't get VOO from Finnhub — nothing saved.");return;}
+    const d=new Date().toISOString().slice(0,10);
+    const idx=state.prices.findIndex(p=>p.date===d);
+    const doc={date:d,quotes:quotes,benchAdj:state.config.benchAdj||1};
+    if(idx>=0)state.prices[idx]=doc;else state.prices.push(doc);
+    await saveFile(FILES.prices,state.prices,"prices "+d);
+    toast("Prices saved for "+d+" ("+Object.keys(quotes).length+" tickers). Public page updates on the next Action run — or run the workflow manually.");
+    render();
+  }catch(e){toast(e.message);}
+  finally{$("fetch-prices").disabled=false;}
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeBoom — Can Ollie beat the S&P 500 in 2027?</title>
+<meta name="description" content="A live, honest scoreboard: one investor's real portfolio vs. the S&P 500 for all of 2027. Every trade logged with its reason. Percentages only.">
+<style>
+:root{color-scheme:light;
+--surface:#ffffff;--plane:#f9f9f9;--ink:#191919;--ink2:#666666;
+--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;
+--up:#006c10;--down:#dc3c3d;--divpos:#257de0;--divneg:#ec4647;}
+:root[data-theme="dark"]{color-scheme:dark;
+--surface:#191919;--plane:#0b0b0b;--ink:#efefef;--ink2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;
+--up:#53c556;--down:#dc3c3d;--divpos:#338ced;--divneg:#eb6263;}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 64px;}
+header.tb{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:28px 0 8px;}
+.brand{font-weight:800;letter-spacing:-.5px;font-size:22px;}
+.brand .boom{color:var(--s1);}
+.tagline{color:var(--ink2);font-size:14px;}
+.hdr-ctl{display:flex;gap:8px;align-items:center;}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--ink2);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;border:1px solid var(--border);color:var(--ink2);vertical-align:middle;}
+.badge.sample{color:#8a6400;border-color:#f2a60055;background:#f2a60012;}
+.hero{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin-top:16px;}
+.hero-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.hero-num{font-size:56px;font-weight:800;letter-spacing:-1.5px;line-height:1.05;}
+.hero-num.pos{color:var(--up);} .hero-num.neg{color:var(--down);}
+.hero-sub{color:var(--ink2);font-size:14px;margin-top:2px;}
+.statrow{display:flex;gap:28px;flex-wrap:wrap;text-align:right;}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}
+.stat .k{font-size:12px;color:var(--ink2);}
+#chart-wrap{position:relative;margin-top:18px;}
+#chart-wrap svg{display:block;width:100%;height:auto;}
+#tip{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12);white-space:nowrap;z-index:2;}
+#tip .t-date{color:var(--ink2);font-size:12px;}
+.empty{color:var(--ink2);font-size:14px;padding:32px 8px;text-align:center;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-top:20px;}
+.card h2{margin:0 0 4px;font-size:17px;}
+.card .sub{color:var(--ink2);font-size:13px;margin:0 0 14px;}
+table.tb-t{width:100%;border-collapse:collapse;font-size:14px;}
+.tb-t th{text-align:left;color:var(--ink2);font-weight:600;font-size:12px;border-bottom:1px solid var(--axis);padding:6px 8px;}
+.tb-t td{padding:8px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums;}
+.tb-t td.num,.tb-t th.num{text-align:right;}
+.tick{font-weight:700;}
+.tag{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;border:1px solid var(--border);color:var(--ink2);}
+.tag.active{color:var(--s1);border-color:var(--s1);}
+.pos{color:var(--up);} .neg{color:var(--down);}
+.wbar{height:6px;border-radius:3px;background:var(--s1);display:inline-block;vertical-align:middle;margin-right:8px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:760px){.two-col{grid-template-columns:1fr;}}
+footer{color:var(--ink2);font-size:12px;margin-top:28px;text-align:center;}
+footer a{color:var(--ink2);}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="tb">
+  <div>
+    <div class="brand">TRADE<span class="boom">BOOM</span></div>
+    <div class="tagline">Ollie vs. the S&amp;P 500 — 2027 season · real trades, real reasons</div>
+  </div>
+  <div class="hdr-ctl">
+    <span id="season-badge" class="badge">—</span>
+    <button id="theme-toggle" class="chip" aria-pressed="false">Dark</button>
+  </div>
+</header>
+<div id="sample-note" style="display:none;margin:4px 0 0;"><span class="badge sample">Sample data — the real season starts Jan 1, 2027</span></div>
+
+<section class="hero" aria-label="Scoreboard">
+  <div class="hero-top">
+    <div>
+      <div id="hero-num" class="hero-num">—</div>
+      <div id="hero-sub" class="hero-sub">vs. the S&amp;P 500 (shadow VOO, same dollars, same days)</div>
+    </div>
+    <div class="statrow">
+      <div class="stat"><div class="v" id="st-me">—</div><div class="k">My 2027 return</div></div>
+      <div class="stat"><div class="v" id="st-sp">—</div><div class="k">S&amp;P 500 (shadow VOO)</div></div>
+      <div class="stat"><div class="v" id="st-days">—</div><div class="k">Days into season</div></div>
+      <div class="stat"><div class="v" id="st-asof">—</div><div class="k">Prices as of</div></div>
+    </div>
+  </div>
+  <div id="chart-wrap"><div id="tip"></div><div id="chart"></div></div>
+</section>
+
+<section class="card" aria-label="Holdings">
+  <h2>Holdings</h2>
+  <p class="sub">Current positions by portfolio weight. <span class="tag active">Active</span> = my picks, <span class="tag">Index</span> = boring on purpose.</p>
+  <div id="holdings"></div>
+</section>
+
+<section class="card" aria-label="Sector allocation">
+  <h2>Sector mix</h2>
+  <p class="sub">Where the money sits, and where I'm betting differently from the index. S&amp;P 500 sector weights as of Nov 30, 2026 (Schwab).</p>
+  <div class="two-col">
+    <div id="donut"></div>
+    <div id="divergence"></div>
+  </div>
+</section>
+
+<section class="card" aria-label="Best and worst picks">
+  <h2>Pick scoreboard</h2>
+  <p class="sub">Active picks ranked by return since first buy. The honest part.</p>
+  <div id="scoreboard"></div>
+</section>
+
+<section class="card" aria-label="Trade log">
+  <h2>Trade log</h2>
+  <p class="sub">Every buy and sell, with the reason I made it at the time.</p>
+  <div id="tradelog"></div>
+</section>
+
+<section class="card" aria-label="Methodology" style="font-size:13px;color:var(--ink2);">
+  <h2 style="font-size:14px;">How the score is kept</h2>
+  <p>Benchmark: a <strong>shadow VOO portfolio</strong> — every dollar deposited buys VOO the same day, every withdrawal sells it. My return is time-weighted (unitized), so deposits don't inflate it. Both lines start at 0% on Jan 1, 2027. Prices are official daily closes (Finnhub), refreshed automatically each market day; dividends are folded into the benchmark as a total-return adjustment. This page shows percentages only — dollar amounts and share counts are never published. None of this is investment advice; it's one guy keeping himself honest.</p>
+</section>
+
+<footer>TradeBoom · © 2027 Oliver Anderson · <a href="admin.html" rel="nofollow">admin</a></footer>
+</div>
+
+<script>
+"use strict";
+const SEASON_START="2027-01-01";
+const GICS=["Information Technology","Financials","Health Care","Consumer Discretionary","Communication Services","Industrials","Consumer Staples","Energy","Utilities","Real Estate","Materials"];
+const SP_WEIGHTS={"Information Technology":35.0,"Financials":12.6,"Health Care":10.5,"Consumer Discretionary":9.8,"Communication Services":9.2,"Industrials":8.4,"Consumer Staples":5.2,"Energy":3.6,"Utilities":2.2,"Real Estate":1.9,"Materials":1.8};
+const SERIES=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)","var(--s8)"];
+const SAMPLE={asOf:"2027-04-30",
+  series:[{date:"2027-01-04",me:0,sp:0},{date:"2027-01-30",me:3.3,sp:2.0},{date:"2027-02-27",me:2.1,sp:1.1},{date:"2027-03-31",me:5.7,sp:3.9},{date:"2027-04-30",me:5.24,sp:3.12}],
+  holdings:[{tk:"VOO",sector:"Index fund",tag:"index",w:65.1,ret:2.5},{tk:"CAT",sector:"Industrials",tag:"active",w:18.3,ret:6.6},{tk:"NVDA",sector:"Information Technology",tag:"active",w:17.1,ret:23.08}],
+  board:[{tk:"NVDA",note:"AI capex supercycle has another leg",ret:23.08,open:true},{tk:"CAT",note:"Infrastructure + data center buildout, cheap vs tech",ret:6.6,open:true},{tk:"HIMS",note:"Thesis broke on reg news — cut it, lesson logged",ret:-13.9,open:false}],
+  T:[{date:"2027-03-02",side:"sell",ticker:"HIMS",price:27.10,tag:"active",note:"Thesis broke on reg news — cut it, lesson logged"},{date:"2027-02-09",side:"buy",ticker:"HIMS",price:31.50,tag:"active",note:"Subscription health flywheel, misunderstood churn"},{date:"2027-01-18",side:"buy",ticker:"CAT",price:412.00,tag:"active",note:"Infrastructure + data center buildout, cheap vs tech"},{date:"2027-01-04",side:"buy",ticker:"NVDA",price:182.00,tag:"active",note:"AI capex supercycle has another leg"},{date:"2027-01-04",side:"buy",ticker:"VOO",price:655.00,tag:"index",note:"Core position — the benchmark owns me until I earn otherwise"}],
+  C:[{date:"2027-02-09",auto:true},{date:"2027-01-04",auto:false}]};
+let sampleMode=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtPct=(v,sign)=>((sign&&v>0?"+":"")+v.toFixed(2)+"%");
+const fmt$=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtD=d=>{const [y,m,dd]=d.split("-");return new Date(+y,+m-1,+dd).toLocaleDateString(undefined,{month:"short",day:"numeric"});};
+
+function paint(S){
+  $("sample-note").style.display=sampleMode?"block":"none";
+  const today=new Date().toISOString().slice(0,10);
+  const pre=today<SEASON_START;
+  $("season-badge").textContent=pre?"Preseason — starts Jan 1, 2027":"2027 season live";
+  const ser=S.series||[], last=ser.length?ser[ser.length-1]:null;
+  const hn=$("hero-num");
+  if(last){
+    const lead=last.me-last.sp;
+    hn.textContent=(lead>0?"+":"")+lead.toFixed(2)+" pts";
+    hn.className="hero-num "+(lead>=0?"pos":"neg");
+    $("hero-sub").textContent=(lead>=0?"ahead of":"behind")+" the S&P 500 (shadow VOO, same dollars, same days)";
+    $("st-me").textContent=fmtPct(last.me,true);
+    $("st-sp").textContent=fmtPct(last.sp,true);
+    const d0=new Date(SEASON_START),d1=new Date(last.date);
+    $("st-days").textContent=Math.max(0,Math.round((d1-d0)/86400000))+" / 365";
+  }else{
+    hn.textContent=pre?"0.00 pts":"—";hn.className="hero-num";
+    $("hero-sub").textContent=pre?"The season starts Jan 1, 2027. The clock starts at the first price update of the year.":"Waiting on the first price update of 2027.";
+    $("st-me").textContent="—";$("st-sp").textContent="—";$("st-days").textContent=pre?"0 / 365":"—";
+  }
+  $("st-asof").textContent=S.asOf?fmtD(S.asOf):"—";
+  drawChart(ser);
+  drawHoldings(S.holdings||[]);
+  drawSectors(S.holdings||[]);
+  drawBoard(S.board||[]);
+  drawLog(S.T||[],S.C||[]);
+}
+
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x||1)));const m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;}
+function drawChart(S){
+  const el=$("chart");
+  if(S.length<2){el.innerHTML='<div class="empty">The race chart appears after two price updates in 2027.</div>';$("tip").style.display="none";return;}
+  const W=960,H=300,L=46,Rr=70,Tt=14,B=26,n=S.length;
+  const all=S.flatMap(p=>[p.me,p.sp]);
+  let lo=Math.min(0,...all),hi=Math.max(0,...all);
+  const pad=(hi-lo)*0.12||1;lo-=pad;hi+=pad;
+  const X=i=>L+(W-L-Rr)*(n===1?0:i/(n-1));
+  const Y=v=>Tt+(H-Tt-B)*(1-(v-lo)/(hi-lo));
+  const step=niceStep((hi-lo)/4);
+  let g="",ticks="";
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){
+    const y=Y(v);
+    g+=`<line x1="${L}" y1="${y}" x2="${W-Rr}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+    ticks+=`<text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${v.toFixed(0)}%</text>`;
+  }
+  const path=k=>S.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p[k]).toFixed(1)).join(" ");
+  const lastP=S[n-1];
+  const xl=[0,Math.floor((n-1)/2),n-1].filter((v,i,a)=>a.indexOf(v)===i)
+    .map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--ink2)">${fmtD(S[i].date)}</text>`).join("");
+  const zy=Y(0);
+  el.innerHTML=
+`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative 2027 return: Ollie versus the S&P 500">
+${g}${ticks}
+<line x1="${L}" y1="${zy}" x2="${W-Rr}" y2="${zy}" stroke="var(--axis)" stroke-width="1"/>
+<path d="${path('sp')}" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<path d="${path('me')}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="${X(n-1)}" cy="${Y(lastP.me)}" r="4" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"/>
+<circle cx="${X(n-1)}" cy="${Y(lastP.sp)}" r="4" fill="var(--ink2)" stroke="var(--surface)" stroke-width="2"/>
+<text x="${X(n-1)+8}" y="${Y(lastP.me)+4}" font-size="12" font-weight="700" fill="var(--s1)">Ollie</text>
+<text x="${X(n-1)+8}" y="${Y(lastP.sp)+4}" font-size="12" fill="var(--ink2)">S&amp;P 500</text>
+${xl}
+<line id="xh" x1="0" x2="0" y1="${Tt}" y2="${H-B}" stroke="var(--axis)" stroke-width="1" style="display:none"/>
+<rect id="hit" x="${L}" y="0" width="${W-L-Rr}" height="${H}" fill="transparent"/>
+</svg>`;
+  const svg=el.querySelector("svg"),hit=el.querySelector("#hit"),xh=el.querySelector("#xh"),tip=$("tip");
+  function onmove(ev){
+    const r=svg.getBoundingClientRect();
+    const cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+    const px=cx*(W/r.width);
+    let i=Math.round((px-L)/((W-L-Rr)/(n-1)));i=Math.max(0,Math.min(n-1,i));
+    const p=S[i];
+    xh.setAttribute("x1",X(i));xh.setAttribute("x2",X(i));xh.style.display="block";
+    tip.style.display="block";
+    tip.innerHTML=`<div class="t-date">${esc(fmtD(p.date))}</div><div><b style="color:var(--s1)">Ollie ${esc(fmtPct(p.me,true))}</b> · <span style="color:var(--ink2)">S&amp;P ${esc(fmtPct(p.sp,true))}</span></div>`;
+    const wrap=$("chart-wrap").getBoundingClientRect();
+    let tx=X(i)*(r.width/W)+12;if(tx+tip.offsetWidth>wrap.width)tx-=tip.offsetWidth+24;
+    tip.style.left=tx+"px";tip.style.top="8px";
+  }
+  hit.addEventListener("mousemove",onmove);
+  hit.addEventListener("touchmove",onmove,{passive:true});
+  hit.addEventListener("mouseleave",()=>{tip.style.display="none";xh.style.display="none";});
+}
+
+function drawHoldings(H){
+  const el=$("holdings");
+  if(!H.length){el.innerHTML='<div class="empty">No positions yet.</div>';return;}
+  const maxW=Math.max(...H.map(h=>h.w));
+  const rows=H.map(h=>{
+    const retCell=h.tk==="CASH"?"—":`<span class="${h.ret>=0?"pos":"neg"}">${esc(fmtPct(h.ret,true))}</span>`;
+    return `<tr><td class="tick">${esc(h.tk)}</td><td>${esc(h.sector)}</td><td><span class="tag ${h.tag==="active"?"active":""}">${h.tag==="active"?"Active":"Index"}</span></td><td class="num"><span class="wbar" style="width:${(64*h.w/maxW).toFixed(0)}px"></span>${h.w.toFixed(1)}%</td><td class="num">${retCell}</td></tr>`;
+  }).join("");
+  el.innerHTML=`<table class="tb-t"><thead><tr><th>Ticker</th><th>Sector</th><th>Type</th><th class="num">Weight</th><th class="num">Return</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function drawSectors(H){
+  const donut=$("donut"),div=$("divergence");
+  const by={};
+  H.forEach(h=>{ if(h.tk==="CASH")by["Cash"]=(by["Cash"]||0)+h.w; else by[h.sector]=(by[h.sector]||0)+h.w; });
+  const tot=Object.values(by).reduce((a,b)=>a+b,0);
+  if(!tot){donut.innerHTML='<div class="empty">Sector mix appears with the first position.</div>';div.innerHTML="";return;}
+  let entries=Object.entries(by).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  if(entries.length>8){const other=entries.slice(7).reduce((s,e)=>s+e.v,0);entries=entries.slice(0,7);entries.push({k:"Other",v:other});}
+  const CX=110,CY=110,RO=92,RI=58;let a0=-Math.PI/2,segs="",leg="";
+  entries.forEach((e,i)=>{
+    const frac=e.v/tot,a1=a0+frac*2*Math.PI,large=frac>0.5?1:0;
+    const x0=CX+RO*Math.cos(a0),y0=CY+RO*Math.sin(a0),x1=CX+RO*Math.cos(a1),y1=CY+RO*Math.sin(a1);
+    const xi1=CX+RI*Math.cos(a1),yi1=CY+RI*Math.sin(a1),xi0=CX+RI*Math.cos(a0),yi0=CY+RI*Math.sin(a0);
+    segs+=`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${RO} ${RO} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L${xi1.toFixed(1)} ${yi1.toFixed(1)} A${RI} ${RI} 0 ${large} 0 ${xi0.toFixed(1)} ${yi0.toFixed(1)} Z" fill="${SERIES[i]}" stroke="var(--surface)" stroke-width="2"><title>${esc(e.k)}: ${(100*frac).toFixed(1)}%</title></path>`;
+    leg+=`<div style="display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0;"><span style="width:10px;height:10px;border-radius:3px;background:${SERIES[i]};flex:none;"></span><span>${esc(e.k)}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink2);">${(100*frac).toFixed(1)}%</span></div>`;
+    a0=a1;
+  });
+  donut.innerHTML=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;"><svg viewBox="0 0 220 220" width="180" height="180" role="img" aria-label="My sector mix">${segs}<text x="110" y="106" text-anchor="middle" font-size="12" fill="var(--ink2)">My</text><text x="110" y="122" text-anchor="middle" font-size="12" fill="var(--ink2)">mix</text></svg><div style="flex:1;min-width:170px;">${leg}</div></div>`;
+  const mine={};entries.forEach(e=>mine[e.k]=100*e.v/tot);
+  const idxW=(mine["Index fund"]||0)+(mine["Cash"]||0);
+  const rows=GICS.map(s=>({s,d:(mine[s]||0)+idxW*SP_WEIGHTS[s]/100-SP_WEIGHTS[s]})).sort((a,b)=>b.d-a.d);
+  const mx=Math.max(1,...rows.map(r=>Math.abs(r.d)));
+  div.innerHTML=`<div style="font-size:13px;color:var(--ink2);margin-bottom:8px;">Over / underweight vs. the S&amp;P 500 (pts) — index-fund weight counted at index weights</div>`+rows.map(r=>{
+    const w=Math.abs(r.d)/mx*46;
+    const bar=r.d>=0
+      ?`<span style="display:inline-block;height:8px;border-radius:0 4px 4px 0;background:var(--divpos);width:${w.toFixed(1)}%;"></span>`
+      :`<span style="display:inline-block;height:8px;border-radius:4px 0 0 4px;background:var(--divneg);width:${w.toFixed(1)}%;"></span>`;
+    return `<div style="display:grid;grid-template-columns:150px 1fr 54px;gap:8px;align-items:center;font-size:12px;margin:4px 0;">
+      <span style="color:var(--ink2);text-align:right;">${esc(r.s)}</span>
+      <span style="position:relative;display:flex;align-items:center;">
+        <span style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--axis);"></span>
+        <span style="width:50%;display:flex;justify-content:flex-end;">${r.d<0?bar:""}</span>
+        <span style="width:50%;display:flex;">${r.d>=0?bar:""}</span>
+      </span>
+      <span style="font-variant-numeric:tabular-nums;color:${r.d>=0?"var(--divpos)":"var(--divneg)"};">${(r.d>=0?"+":"")+r.d.toFixed(1)}</span>
+    </div>`;
+  }).join("");
+}
+
+function drawBoard(B){
+  const el=$("scoreboard");
+  if(!B.length){el.innerHTML='<div class="empty">No active picks yet.</div>';return;}
+  el.innerHTML=B.map((p,i)=>{
+    const medal=i===0&&p.ret>0?"🏆 ":"";
+    return `<div style="display:flex;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--grid);font-size:14px;">
+      <span style="width:24px;color:var(--ink2);font-variant-numeric:tabular-nums;">${i+1}</span>
+      <span class="tick">${medal}${esc(p.tk)}</span>
+      <span class="tag ${p.open?"active":""}">${p.open?"Open":"Closed"}</span>
+      <span style="flex:1;color:var(--ink2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.note||"")}</span>
+      <span class="${p.ret>=0?"pos":"neg"}" style="font-weight:700;font-variant-numeric:tabular-nums;">${esc(fmtPct(p.ret,true))}</span>
+    </div>`;
+  }).join("");
+}
+
+function drawLog(T,C){
+  const el=$("tradelog");
+  const items=[];
+  T.forEach(t=>items.push({d:t.date,h:`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--grid);font-size:14px;flex-wrap:wrap;">
+    <span style="color:var(--ink2);font-size:12px;width:62px;flex:none;font-variant-numeric:tabular-nums;">${esc(fmtD(t.date))}</span>
+    <span style="font-weight:600;color:${t.side==="buy"?"var(--s1)":"var(--ink)"};">${t.side==="buy"?"Bought":"Sold"}</span>
+    <span class="tick">${esc(t.ticker)}</span>
+    <span style="color:var(--ink2);font-size:13px;">@ ${esc(fmt$(t.price))}</span>
+    <span class="tag ${t.tag==="active"?"active":""}">${t.tag==="active"?"Active":"Index"}</span>
+    <span style="flex:1;min-width:180px;color:var(--ink2);font-size:13px;font-style:italic;">${t.note?"“"+esc(t.note)+"”":""}</span>
+  </div>`}));
+  C.forEach(c=>items.push({d:c.date,h:`<div style="display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--grid);font-size:13px;color:var(--ink2);">
+    <span style="font-size:12px;width:62px;flex:none;font-variant-numeric:tabular-nums;">${esc(fmtD(c.date))}</span>
+    <span>${c.auto?"Deposit (auto-logged to cover a buy)":"Cash flow"}</span>
+  </div>`}));
+  if(!items.length){el.innerHTML='<div class="empty">Nothing logged yet.</div>';return;}
+  items.sort((a,b)=>a.d<b.d?1:-1);
+  el.innerHTML=items.map(i=>i.h).join("");
+}
+
+(function(){
+  const tt=$("theme-toggle");
+  let dark=false;
+  try{dark=localStorage.getItem("tb-theme")==="dark"||(!localStorage.getItem("tb-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);}catch(e){}
+  const sync=()=>{document.documentElement.setAttribute("data-theme",dark?"dark":"light");tt.setAttribute("aria-pressed",dark?"true":"false");tt.textContent=dark?"Light":"Dark";};
+  sync();
+  tt.addEventListener("click",()=>{dark=!dark;try{localStorage.setItem("tb-theme",dark?"dark":"light");}catch(e){}sync();});
+  fetch("public.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(S=>{
+    if(S&&((S.series&&S.series.length)||(S.T&&S.T.length))){sampleMode=false;paint(S);}
+    else{sampleMode=true;paint(SAMPLE);}
+  }).catch(()=>{sampleMode=true;paint(SAMPLE);});
+})();
+</script>
+</body>
+</html>
