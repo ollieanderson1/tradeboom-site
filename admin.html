@@ -190,7 +190,7 @@ $("reload").addEventListener("click",()=>loadAll().then(()=>toast("Reloaded.")).
   const today=new Date().toISOString().slice(0,10);
   $("t-date").value=today;$("c-date").value=today;
   const sel=$("t-sector");
-  sel.innerHTML='<option value="">Auto / pick…</option>'+TBCompute.GICS.map(s=>`<option>${esc(s)}</option>`).join("")+'<option>Index fund</option><option>Other</option>';
+  sel.innerHTML='<option value="">Auto / pick…</option>'+TBCompute.GICS.map(s=>`<option>${esc(s)}</option>`).join("")+'<option>Index fund</option><option>Crypto</option><option>Other</option>';
   $("t-ticker").addEventListener("input",()=>{
     const tk=$("t-ticker").value.toUpperCase().trim();
     const s=TBCompute.sectorOf(tk);if(s)sel.value=s;
