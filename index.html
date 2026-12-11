@@ -8,21 +8,45 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tb-theme")||"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}</script>
 <style>
 :root{color-scheme:dark;
 --bg:#0A0D1E;--panel:#131833;--panel2:#0E1228;--ink:#EAF2FF;--dim:#8A93B8;
 --grid:#232A4D;--axis:#39426E;--border:#2A3160;
 --p1:#2DE2FF;--cpu:#FFB000;--up:#3BFF6F;--down:#FF3B5C;
 --n1:#2DE2FF;--n2:#FFB000;--n3:#FF5CF0;--n4:#3BFF6F;--n5:#B18CFF;--n6:#FF8A3C;--n7:#5C9DFF;--n8:#FF3B5C;
---px:'Press Start 2P',monospace;--mono:'IBM Plex Mono',monospace;}
+--px:'Press Start 2P',monospace;--mono:'IBM Plex Mono',monospace;
+--glow-brand:0 0 14px rgba(45,226,255,.55);--glow-up:0 0 22px rgba(59,255,111,.3);
+--glow-down:0 0 22px rgba(255,59,92,.3);--glow-p1:0 0 4px rgba(45,226,255,.35);
+--glow-tip:0 0 12px rgba(45,226,255,.3);}
+:root[data-theme="light"]{color-scheme:light;
+--bg:#F2F3F8;--panel:#FFFFFF;--panel2:#E9EBF3;--ink:#171B33;--dim:#5A618C;
+--grid:#E3E6F0;--axis:#B9BFD8;--border:#D8DCEA;
+--p1:#006E9E;--cpu:#A66400;--up:#0A8A2A;--down:#D21F48;
+--n1:#006E9E;--n2:#A66400;--n3:#C0189E;--n4:#0A8A2A;--n5:#6C4BD9;--n6:#C25312;--n7:#2458D6;--n8:#D21F48;
+--glow-brand:none;--glow-up:none;--glow-down:none;--glow-p1:none;--glow-tip:none;}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--mono);}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px 72px;}
 
 /* marquee */
-header.tb{text-align:center;padding:40px 0 10px;}
+header.tb{position:relative;text-align:center;padding:40px 0 10px;}
+.marquee{display:flex;align-items:center;justify-content:center;gap:20px;}
+.sprite{display:block;flex:none;}
+.sprite.bull{color:var(--p1);} .sprite.bear{color:var(--cpu);}
+.sprite.coin{color:var(--cpu);} .sprite.arrow{color:var(--up);} .sprite.star{color:var(--p1);}
+.theme-btn{position:absolute;top:6px;right:0;background:var(--panel);border:1px solid var(--border);
+color:var(--dim);border-radius:6px;padding:6px 12px;font:600 11px var(--mono);letter-spacing:1.5px;cursor:pointer;}
+.theme-btn:hover{color:var(--ink);}
+.deco{position:fixed;top:130px;display:flex;flex-direction:column;gap:56px;opacity:.45;pointer-events:none;z-index:0;}
+.deco-l{left:28px;} .deco-r{right:28px;}
+.deco svg{animation:floaty 7s ease-in-out infinite alternate;}
+.deco svg:nth-child(2){animation-delay:1.4s;} .deco svg:nth-child(3){animation-delay:2.8s;}
+.deco-r svg{animation-delay:.7s;} .deco-r svg:nth-child(2){animation-delay:2.1s;} .deco-r svg:nth-child(3){animation-delay:3.5s;}
+@keyframes floaty{from{transform:translateY(0);}to{transform:translateY(16px);}}
+@media(max-width:1200px){.deco{display:none;}}
 .brand{font-family:var(--px);font-size:26px;letter-spacing:1px;color:var(--ink);
-text-shadow:0 0 14px rgba(45,226,255,.55);}
+text-shadow:var(--glow-brand);}
 .brand .boom{color:var(--p1);}
 .vs-line{font-size:13px;color:var(--dim);margin-top:12px;}
 .vs-line .p1{color:var(--p1);font-weight:600;} .vs-line .cpu{color:var(--cpu);font-weight:600;} .vs-line .vs{color:var(--dim);}
@@ -35,8 +59,8 @@ text-shadow:0 0 14px rgba(45,226,255,.55);}
 padding:26px 24px;margin-top:22px;overflow:hidden;}
 .hero-top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;}
 .hero-num{font-size:52px;font-weight:700;line-height:1.1;letter-spacing:-1px;font-variant-numeric:tabular-nums;}
-.hero-num.pos{color:var(--up);text-shadow:0 0 22px rgba(59,255,111,.3);}
-.hero-num.neg{color:var(--down);text-shadow:0 0 22px rgba(255,59,92,.3);}
+.hero-num.pos{color:var(--up);text-shadow:var(--glow-up);}
+.hero-num.neg{color:var(--down);text-shadow:var(--glow-down);}
 .hero-sub{color:var(--dim);font-size:13px;margin-top:10px;}
 .statrow{display:flex;gap:26px;flex-wrap:wrap;text-align:right;}
 .stat .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;}
@@ -45,7 +69,7 @@ padding:26px 24px;margin-top:22px;overflow:hidden;}
 #chart-wrap svg{display:block;width:100%;height:auto;}
 #tip{position:absolute;background:var(--panel2);border:1px solid var(--p1);border-radius:6px;
 padding:6px 10px;font-size:12px;pointer-events:none;display:none;white-space:nowrap;z-index:2;
-box-shadow:0 0 12px rgba(45,226,255,.3);}
+box-shadow:var(--glow-tip);}
 #tip .t-date{color:var(--dim);font-size:11px;}
 .empty{color:var(--dim);font-size:13px;padding:30px 8px;text-align:center;}
 
@@ -63,7 +87,7 @@ table.tb-t{width:100%;border-collapse:collapse;font-size:13px;}
 .tag{font-size:10px;font-weight:700;border-radius:3px;padding:1px 6px;border:1px solid var(--border);color:var(--dim);}
 .tag.active{color:var(--p1);border-color:var(--p1);}
 .pos{color:var(--up);} .neg{color:var(--down);}
-.wbar{height:6px;border-radius:2px;background:var(--p1);display:inline-block;vertical-align:middle;margin-right:8px;box-shadow:0 0 4px rgba(45,226,255,.3);}
+.wbar{height:6px;border-radius:2px;background:var(--p1);display:inline-block;vertical-align:middle;margin-right:8px;box-shadow:var(--glow-p1);}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
 @media(max-width:760px){.two-col{grid-template-columns:1fr;}.hero-num{font-size:34px;}.brand{font-size:18px;}}
 footer{color:var(--dim);font-size:11px;margin-top:30px;text-align:center;}
@@ -72,9 +96,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
 </style>
 </head>
 <body>
+<div class="deco deco-l" aria-hidden="true"><svg class="sprite coin" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="0" width="12" height="3"/><rect x="3" y="3" width="18" height="3"/><rect x="0" y="6" width="6" height="3"/><rect x="18" y="6" width="6" height="3"/><rect x="0" y="9" width="6" height="3"/><rect x="9" y="9" width="6" height="3"/><rect x="18" y="9" width="6" height="3"/><rect x="0" y="12" width="6" height="3"/><rect x="9" y="12" width="6" height="3"/><rect x="18" y="12" width="6" height="3"/><rect x="0" y="15" width="6" height="3"/><rect x="18" y="15" width="6" height="3"/><rect x="3" y="18" width="18" height="3"/><rect x="6" y="21" width="12" height="3"/></svg><svg class="sprite arrow" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="9" y="0" width="6" height="3"/><rect x="6" y="3" width="12" height="3"/><rect x="3" y="6" width="18" height="3"/><rect x="0" y="9" width="24" height="3"/><rect x="9" y="12" width="6" height="3"/><rect x="9" y="15" width="6" height="3"/><rect x="9" y="18" width="6" height="3"/><rect x="9" y="21" width="6" height="3"/></svg><svg class="sprite star" width="21" height="24" viewBox="0 0 21 24" fill="currentColor" aria-hidden="true"><rect x="9" y="0" width="3" height="3"/><rect x="9" y="3" width="3" height="3"/><rect x="6" y="6" width="9" height="3"/><rect x="0" y="9" width="21" height="3"/><rect x="3" y="12" width="15" height="3"/><rect x="6" y="15" width="9" height="3"/><rect x="3" y="18" width="3" height="3"/><rect x="9" y="18" width="3" height="3"/><rect x="15" y="18" width="3" height="3"/><rect x="0" y="21" width="3" height="3"/><rect x="18" y="21" width="3" height="3"/></svg></div>
+<div class="deco deco-r" aria-hidden="true"><svg class="sprite star" width="21" height="24" viewBox="0 0 21 24" fill="currentColor" aria-hidden="true"><rect x="9" y="0" width="3" height="3"/><rect x="9" y="3" width="3" height="3"/><rect x="6" y="6" width="9" height="3"/><rect x="0" y="9" width="21" height="3"/><rect x="3" y="12" width="15" height="3"/><rect x="6" y="15" width="9" height="3"/><rect x="3" y="18" width="3" height="3"/><rect x="9" y="18" width="3" height="3"/><rect x="15" y="18" width="3" height="3"/><rect x="0" y="21" width="3" height="3"/><rect x="18" y="21" width="3" height="3"/></svg><svg class="sprite coin" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="0" width="12" height="3"/><rect x="3" y="3" width="18" height="3"/><rect x="0" y="6" width="6" height="3"/><rect x="18" y="6" width="6" height="3"/><rect x="0" y="9" width="6" height="3"/><rect x="9" y="9" width="6" height="3"/><rect x="18" y="9" width="6" height="3"/><rect x="0" y="12" width="6" height="3"/><rect x="9" y="12" width="6" height="3"/><rect x="18" y="12" width="6" height="3"/><rect x="0" y="15" width="6" height="3"/><rect x="18" y="15" width="6" height="3"/><rect x="3" y="18" width="18" height="3"/><rect x="6" y="21" width="12" height="3"/></svg><svg class="sprite arrow" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="9" y="0" width="6" height="3"/><rect x="6" y="3" width="12" height="3"/><rect x="3" y="6" width="18" height="3"/><rect x="0" y="9" width="24" height="3"/><rect x="9" y="12" width="6" height="3"/><rect x="9" y="15" width="6" height="3"/><rect x="9" y="18" width="6" height="3"/><rect x="9" y="21" width="6" height="3"/></svg></div>
 <div class="wrap">
 <header class="tb">
-  <div class="brand">TRADE<span class="boom">BOOM</span></div>
+  <button id="theme-toggle" class="theme-btn" aria-pressed="true" aria-label="Switch color theme">LIGHT</button>
+  <div class="marquee"><svg class="sprite bull" width="48" height="44" viewBox="0 0 48 44" fill="currentColor" aria-hidden="true"><rect x="4" y="0" width="4" height="4"/><rect x="40" y="0" width="4" height="4"/><rect x="4" y="4" width="4" height="4"/><rect x="40" y="4" width="4" height="4"/><rect x="4" y="8" width="40" height="4"/><rect x="0" y="12" width="48" height="4"/><rect x="0" y="16" width="8" height="4"/><rect x="12" y="16" width="24" height="4"/><rect x="40" y="16" width="8" height="4"/><rect x="0" y="20" width="48" height="4"/><rect x="0" y="24" width="48" height="4"/><rect x="4" y="28" width="16" height="4"/><rect x="28" y="28" width="16" height="4"/><rect x="4" y="32" width="40" height="4"/><rect x="8" y="36" width="12" height="4"/><rect x="28" y="36" width="12" height="4"/><rect x="8" y="40" width="4" height="4"/><rect x="16" y="40" width="4" height="4"/><rect x="28" y="40" width="4" height="4"/><rect x="36" y="40" width="4" height="4"/></svg><div class="brand">TRADE<span class="boom">BOOM</span></div><svg class="sprite bear" width="48" height="44" viewBox="0 0 48 44" fill="currentColor" aria-hidden="true"><rect x="4" y="0" width="8" height="4"/><rect x="36" y="0" width="8" height="4"/><rect x="0" y="4" width="16" height="4"/><rect x="32" y="4" width="16" height="4"/><rect x="4" y="8" width="40" height="4"/><rect x="0" y="12" width="48" height="4"/><rect x="0" y="16" width="8" height="4"/><rect x="12" y="16" width="24" height="4"/><rect x="40" y="16" width="8" height="4"/><rect x="0" y="20" width="48" height="4"/><rect x="0" y="24" width="12" height="4"/><rect x="16" y="24" width="16" height="4"/><rect x="36" y="24" width="12" height="4"/><rect x="4" y="28" width="16" height="4"/><rect x="28" y="28" width="16" height="4"/><rect x="4" y="32" width="40" height="4"/><rect x="8" y="36" width="8" height="4"/><rect x="32" y="36" width="8" height="4"/><rect x="8" y="40" width="4" height="4"/><rect x="16" y="40" width="4" height="4"/><rect x="28" y="40" width="4" height="4"/><rect x="36" y="40" width="4" height="4"/></svg></div>
   <div class="vs-line"><span class="p1">Ollie</span> <span class="vs">vs.</span> <span class="cpu">the S&amp;P 500</span> · 2027 season · real trades, real reasons</div>
   <div class="press" id="season-badge"><span class="blink">►</span> PRESS START</div>
 </header>
@@ -322,8 +349,8 @@ function drawSectors(H){
   div.innerHTML=`<div style="font-size:12px;color:var(--dim);margin-bottom:10px;">Over / underweight vs. the S&amp;P 500 (pts) — index-fund weight counted at index weights</div>`+rows.map(r=>{
     const w=Math.abs(r.d)/mx*46;
     const bar=r.d>=0
-      ?`<span style="display:inline-block;height:8px;border-radius:0 3px 3px 0;background:var(--p1);width:${w.toFixed(1)}%;box-shadow:0 0 6px rgba(45,226,255,.4);"></span>`
-      :`<span style="display:inline-block;height:8px;border-radius:3px 0 0 3px;background:var(--down);width:${w.toFixed(1)}%;box-shadow:0 0 6px rgba(255,59,92,.4);"></span>`;
+      ?`<span style="display:inline-block;height:8px;border-radius:0 3px 3px 0;background:var(--p1);width:${w.toFixed(1)}%;box-shadow:var(--glow-p1);"></span>`
+      :`<span style="display:inline-block;height:8px;border-radius:3px 0 0 3px;background:var(--down);width:${w.toFixed(1)}%;box-shadow:var(--glow-p1);"></span>`;
     return `<div style="display:grid;grid-template-columns:150px 1fr 54px;gap:8px;align-items:center;font-size:11px;margin:5px 0;">
       <span style="color:var(--dim);text-align:right;">${esc(r.s)}</span>
       <span style="position:relative;display:flex;align-items:center;">
@@ -371,6 +398,18 @@ function drawLog(T,C){
   el.innerHTML=items.map(i=>i.h).join("");
 }
 
+(function(){
+  const b=$("theme-toggle");
+  const isLight=()=>document.documentElement.getAttribute("data-theme")==="light";
+  const sync=()=>{b.textContent=isLight()?"DARK":"LIGHT";b.setAttribute("aria-pressed",isLight()?"false":"true");};
+  sync();
+  b.addEventListener("click",()=>{
+    const n=isLight()?"dark":"light";
+    document.documentElement.setAttribute("data-theme",n);
+    try{localStorage.setItem("tb-theme",n);}catch(e){}
+    sync();
+  });
+})();
 (function(){
   const EMPTY={asOf:null,series:[],holdings:[],board:[],T:[],C:[]};
   fetch("public.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();})
