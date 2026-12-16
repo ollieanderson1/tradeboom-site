@@ -20,6 +20,36 @@
   PLD:"Real Estate",AMT:"Real Estate",O:"Real Estate",SPG:"Real Estate",
   LIN:"Materials",SHW:"Materials",FCX:"Materials",NEM:"Materials",GOLD:"Materials"};
 
+  /* Ollie's watchlist categories, each mapped to the S&P sectors it covers.
+     Tech and AI split Information Technology between them (the S&P has no AI sector). */
+  const BASKETS = [
+    { name: "Core ETFs", gics: [] },
+    { name: "Tech", gics: ["Information Technology"], pair: "it" },
+    { name: "AI", gics: [], pair: "it" },
+    { name: "Media Entertainment", gics: ["Communication Services"] },
+    { name: "Consumer", gics: ["Consumer Discretionary", "Consumer Staples"] },
+    { name: "Healthcare Biotech", gics: ["Health Care"] },
+    { name: "Financials Fintech", gics: ["Financials"] },
+    { name: "Real Estate", gics: ["Real Estate"] },
+    { name: "Industrials Energy Defense", gics: ["Industrials", "Energy", "Utilities"] },
+    { name: "Metals Resources", gics: ["Materials"] },
+    { name: "Crypto", gics: [] },
+    { name: "10-Baggers", gics: [] }
+  ];
+  const AI_TICKERS = {NVDA:1,AMD:1,AVGO:1,PLTR:1,SMCI:1,MU:1,ARM:1,TSM:1,MRVL:1,ANET:1,VRT:1,AI:1,SOUN:1,CRWV:1,NBIS:1};
+  const BASKET_TICKERS = {ARKK:"10-Baggers"};
+  const SECTOR_BASKET = {"Index fund":"Core ETFs","Crypto":"Crypto","Communication Services":"Media Entertainment",
+    "Consumer Discretionary":"Consumer","Consumer Staples":"Consumer","Health Care":"Healthcare Biotech",
+    "Financials":"Financials Fintech","Real Estate":"Real Estate","Industrials":"Industrials Energy Defense",
+    "Energy":"Industrials Energy Defense","Utilities":"Industrials Energy Defense","Materials":"Metals Resources"};
+  function basketOf(tk, sector) {
+    tk = (tk || "").toUpperCase();
+    if (BASKET_TICKERS[tk]) return BASKET_TICKERS[tk];
+    const sec = sector || sectorOf(tk);
+    if (sec === "Information Technology") return AI_TICKERS[tk] ? "AI" : "Tech";
+    return SECTOR_BASKET[sec] || "Other";
+  }
+
   function sectorOf(tk) { if (INDEX_FUNDS[tk]) return "Index fund"; return TICKER_SECTOR[tk] || ""; }
 
   function compute(input) {
@@ -89,10 +119,11 @@
         holdings.push({ tk, sh: p0.sh, val: p0.sh * q, avg: p0.cost / p0.sh, px: q,
           ret: 100 * (q / (p0.cost / p0.sh)) - 100,
           tag: t0 ? t0.tag : (INDEX_FUNDS[tk] ? "index" : "active"),
-          sector: (t0 && t0.sector) || sectorOf(tk) || "Other" });
+          sector: (t0 && t0.sector) || sectorOf(tk) || "Other",
+          basket: (t0 && t0.basket) || basketOf(tk, (t0 && t0.sector) || sectorOf(tk)) });
       }
     }
-    if (cash > 0.005) holdings.push({ tk: "CASH", sh: 0, val: cash, avg: 0, px: 0, ret: 0, tag: "index", sector: "Cash" });
+    if (cash > 0.005) holdings.push({ tk: "CASH", sh: 0, val: cash, avg: 0, px: 0, ret: 0, tag: "index", sector: "Cash", basket: "Cash" });
     holdings.sort((a, b) => b.val - a.val);
     const shadowVal = shadowUnits * (latestVoo || 0) * latestAdj;
     const last = series.length ? series[series.length - 1] : null;
@@ -117,12 +148,12 @@
       updatedAt: new Date().toISOString(),
       asOf: R.asOf || null,
       series: R.series.map(p => ({ date: p.date, me: +p.me.toFixed(3), sp: +p.sp.toFixed(3) })),
-      holdings: R.holdings.map(h => ({ tk: h.tk, sector: h.sector, tag: h.tag, w: +(R.value > 0 ? 100 * h.val / R.value : 0).toFixed(2), ret: +(h.ret || 0).toFixed(2) })),
+      holdings: R.holdings.map(h => ({ tk: h.tk, sector: h.sector, basket: h.basket, tag: h.tag, w: +(R.value > 0 ? 100 * h.val / R.value : 0).toFixed(2), ret: +(h.ret || 0).toFixed(2) })),
       board: R.board.map(p => ({ tk: p.tk, note: p.note || "", ret: +(p.ret || 0).toFixed(2), open: !!p.open })),
       T: R.T.map(t => ({ date: t.date, side: t.side, ticker: t.ticker, price: t.price, tag: t.tag, note: t.note || "" })),
       C: R.C.map(c => ({ date: c.date, auto: !!c.auto }))
     };
   }
 
-  return { GICS, SP_WEIGHTS, INDEX_FUNDS, TICKER_SECTOR, sectorOf, compute, sanitize };
+  return { GICS, SP_WEIGHTS, INDEX_FUNDS, TICKER_SECTOR, BASKETS, sectorOf, basketOf, compute, sanitize };
 });

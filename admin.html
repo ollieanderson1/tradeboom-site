@@ -81,6 +81,7 @@ td.num,th.num{text-align:right;}
     <div><label>Shares</label><input id="t-shares" type="number" step="any" min="0" required></div>
     <div><label>Price/share $</label><input id="t-price" type="number" step="any" min="0" required></div>
     <div><label>Sector</label><select id="t-sector"></select></div>
+    <div><label>Category</label><select id="t-basket"></select></div>
     <div><label>Type</label><select id="t-tag"><option value="active">Active pick</option><option value="index">Index</option></select></div>
     <div class="full"><label>Why? (one honest line — this goes on the public site)</label><input id="t-note" maxlength="200"></div>
     <div><button class="btn" type="submit">Log trade</button></div>
@@ -191,9 +192,14 @@ $("reload").addEventListener("click",()=>loadAll().then(()=>toast("Reloaded.")).
   $("t-date").value=today;$("c-date").value=today;
   const sel=$("t-sector");
   sel.innerHTML='<option value="">Auto / pick…</option>'+TBCompute.GICS.map(s=>`<option>${esc(s)}</option>`).join("")+'<option>Index fund</option><option>Crypto</option><option>Other</option>';
+  const bsel=$("t-basket");
+  bsel.innerHTML=TBCompute.BASKETS.map(b=>`<option>${esc(b.name)}</option>`).join("")+'<option>Other</option>';
+  const autoBasket=()=>{bsel.value=TBCompute.basketOf($("t-ticker").value,sel.value);};
+  sel.addEventListener("change",autoBasket);
   $("t-ticker").addEventListener("input",()=>{
     const tk=$("t-ticker").value.toUpperCase().trim();
     const s=TBCompute.sectorOf(tk);if(s)sel.value=s;
+    autoBasket();
     $("t-tag").value=TBCompute.INDEX_FUNDS[tk]?"index":"active";
   });
   if(LS("tb-pat")&&LS("tb-owner")){cfg.owner=LS("tb-owner");cfg.repo=LS("tb-repo")||"tradeboom-data";cfg.pat=LS("tb-pat");cfg.fh=LS("tb-fh");loadAll().catch(e=>toast(e.message));}
@@ -204,6 +210,7 @@ $("f-trade").addEventListener("submit",async ev=>{
   const t={date:$("t-date").value,side:$("t-side").value,ticker:$("t-ticker").value.toUpperCase().trim(),
     shares:parseFloat($("t-shares").value),price:parseFloat($("t-price").value),
     sector:$("t-sector").value||TBCompute.sectorOf($("t-ticker").value.toUpperCase().trim())||"Other",
+    basket:$("t-basket").value||"Other",
     tag:$("t-tag").value,note:$("t-note").value.trim()};
   if(!t.ticker||!(t.shares>0)||!(t.price>=0))return;
   try{
