@@ -163,7 +163,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
 <footer>TRADEBOOM · © 2027 TradeBoom · <a href="admin.html" rel="nofollow">admin</a></footer>
 </div>
 
-<script src="compute.js?v=20261215d"></script>
+<script src="compute.js?v=20261215e"></script>
 <script>
 "use strict";
 const SEASON_START="2027-01-01";
@@ -411,6 +411,8 @@ function drawBaskets(H){
   let rows=G.map(g=>row(esc(g),cats(g),W[g],mineOf(g))).join("");
   rows+=row("Crypto","Crypto (not in the S&amp;P 500)",0,pct("Crypto"));
   if(has&&by["Other"]) rows+=row("Other","Unclassified",0,pct("Other"));
+  const tb=has?100*H.filter(h=>(h.basket||TBCompute.basketOf(h.tk,h.sector))==="10-Baggers").reduce((a,h)=>a+h.w,0)/tot:0;
+  rows+=`<tr><td>10-Baggers</td><td style="font-size:11px;color:var(--dim);">Long shots from any sector (already counted in their sectors above)</td><td class="num" style="color:var(--dim)">—</td><td class="num">${has?bar(tb,"var(--p1)")+tb.toFixed(1)+"%":dash}</td><td class="num" style="color:var(--dim)">—</td></tr>`;
   el.innerHTML=`<div style="overflow-x:auto;"><table class="tb-t"><thead><tr><th>S&amp;P 500 sector</th><th>My categories</th><th class="num">S&amp;P 500</th><th class="num">Mine</th><th class="num">Diff (pts)</th></tr></thead><tbody>${rows}</tbody></table></div>`+
     `<p class="sub" style="margin-top:8px;">${has?"":"My column fills in with the first position of the season. "}Mine counts ETFs and cash at index weights, since an S&amp;P fund already holds every sector. 10-Baggers count in whatever sector each stock is in. S&amp;P weights as of Nov 30, 2026 (Schwab).</p>`;
 }
