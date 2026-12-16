@@ -137,6 +137,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
   </div>
   <h3 style="font-size:12px;letter-spacing:.08em;color:var(--dim);margin:22px 0 4px;">S&amp;P 500 SECTORS vs. MINE</h3>
   <div id="baskets"></div>
+  <h3 style="font-size:12px;letter-spacing:.08em;color:var(--dim);margin:22px 0 4px;">MY CATEGORIES vs. THE S&amp;P 500</h3>
+  <div id="categories"></div>
 </section>
 
 <section class="card" aria-label="Best and worst picks">
@@ -161,7 +163,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
 <footer>TRADEBOOM · © 2027 TradeBoom · <a href="admin.html" rel="nofollow">admin</a></footer>
 </div>
 
-<script src="compute.js?v=20261215c"></script>
+<script src="compute.js?v=20261215d"></script>
 <script>
 "use strict";
 const SEASON_START="2027-01-01";
@@ -241,6 +243,7 @@ function paint(S){
   drawHoldings(S.holdings||[]);
   drawSectors(S.holdings||[]);
   drawBaskets(S.holdings||[]);
+  drawCategories(S.holdings||[]);
   drawBoard(S.board||[]);
   drawLog(S.T||[],S.C||[]);
 }
@@ -410,6 +413,38 @@ function drawBaskets(H){
   if(has&&by["Other"]) rows+=row("Other","Unclassified",0,pct("Other"));
   el.innerHTML=`<div style="overflow-x:auto;"><table class="tb-t"><thead><tr><th>S&amp;P 500 sector</th><th>My categories</th><th class="num">S&amp;P 500</th><th class="num">Mine</th><th class="num">Diff (pts)</th></tr></thead><tbody>${rows}</tbody></table></div>`+
     `<p class="sub" style="margin-top:8px;">${has?"":"My column fills in with the first position of the season. "}Mine counts ETFs and cash at index weights, since an S&amp;P fund already holds every sector. 10-Baggers count in whatever sector each stock is in. S&amp;P weights as of Nov 30, 2026 (Schwab).</p>`;
+}
+
+function drawCategories(H){
+  const el=$("categories"); if(!el) return;
+  const B=TBCompute.BASKETS, W=TBCompute.SP_WEIGHTS;
+  const mine={}; let tot=0;
+  H.forEach(h=>{const k=h.basket||TBCompute.basketOf(h.tk,h.sector);mine[k]=(mine[k]||0)+h.w;tot+=h.w;});
+  const has=tot>0, pct=k=>has?100*(mine[k]||0)/tot:0;
+  const spOf=b=>b.gics.reduce((a,g)=>a+(W[g]||0),0);
+  const idx=pct("ETFs")+pct("Cash");   // index funds + cash count at index weights, like the chart above
+  const eff=(m,v)=>m+idx*v/100-v;
+  const itSP=B.filter(b=>b.pair==="it").reduce((a,b)=>a+spOf(b),0);
+  const maxV=Math.max(itSP,...B.map(spOf),...B.map(b=>pct(b.name)));
+  const bar=(v,col)=>`<span class="wbar" style="background:${col};width:${(70*v/maxV).toFixed(0)}px"></span>`;
+  const dCell=(d,rs)=>`<td class="num"${rs?` rowspan="${rs}"`:""} style="color:${!has?"var(--dim)":d>=0?"var(--p1)":"var(--down)"};">${has?(d>=0?"+":"")+d.toFixed(1):"—"}</td>`;
+  const mineCell=k=>`<td class="num">${has?bar(pct(k),"var(--p1)")+pct(k).toFixed(1)+"%":'<span style="color:var(--dim)">—</span>'}</td>`;
+  let rows="";
+  B.forEach(b=>{
+    const covers=b.pair==="it"?(b.name==="Tech"?"Information Technology (shared with AI)":"Information Technology (no separate S&amp;P sector)"):b.gics.length?b.gics.map(esc).join(", "):'<span style="color:var(--dim)">'+(b.name==="ETFs"?"Whole index — every sector":b.name==="Crypto"?"Not in the S&amp;P 500":"Any sector — my long shots")+"</span>";
+    let sp="",diff="";
+    if(b.pair==="it"){
+      if(b.name!=="Tech") { rows+=`<tr><td>${esc(b.name)}</td><td style="font-size:11px;">${covers}</td>${mineCell(b.name)}</tr>`; return; }
+      sp=`<td class="num" rowspan="2">${bar(itSP,"var(--cpu)")}${itSP.toFixed(1)}%<div style="font-size:10px;color:var(--dim);">Tech + AI</div></td>`;
+      diff=dCell(eff(pct("Tech")+pct("AI"),itSP),2);
+    } else if(b.gics.length){ const v=spOf(b); sp=`<td class="num">${bar(v,"var(--cpu)")}${v.toFixed(1)}%</td>`; diff=dCell(eff(pct(b.name),v)); }
+    else if(b.name==="Crypto"){ sp=`<td class="num">0.0%</td>`; diff=dCell(pct(b.name)); }
+    else { sp=`<td class="num" style="color:var(--dim)">—</td>`; diff=`<td class="num" style="color:var(--dim)">—</td>`; }
+    rows+=`<tr><td>${esc(b.name)}</td><td style="font-size:11px;">${covers}</td>${sp}${mineCell(b.name)}${diff}</tr>`;
+  });
+  ["Cash","Other"].forEach(k=>{ if(has&&mine[k]) rows+=`<tr><td>${k}</td><td style="font-size:11px;color:var(--dim)">—</td><td class="num" style="color:var(--dim)">—</td>${mineCell(k)}<td class="num" style="color:var(--dim)">—</td></tr>`; });
+  el.innerHTML=`<div style="overflow-x:auto;"><table class="tb-t"><thead><tr><th>Category</th><th>S&amp;P sectors inside</th><th class="num">S&amp;P 500</th><th class="num">Mine</th><th class="num">Diff (pts)</th></tr></thead><tbody>${rows}</tbody></table></div>`+
+    `<p class="sub" style="margin-top:8px;">${has?"":"My column fills in with the first position of the season. "}Diff counts ETFs and cash at index weights, since they already hold every sector. S&amp;P weights as of Nov 30, 2026 (Schwab).</p>`;
 }
 
 function drawSectors(H){
