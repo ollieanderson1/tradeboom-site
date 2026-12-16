@@ -23,25 +23,25 @@
   /* Ollie's watchlist categories, each mapped to the S&P sectors it covers.
      Tech and AI split Information Technology between them (the S&P has no AI sector). */
   const BASKETS = [
-    { name: "Core ETFs", gics: [] },
+    { name: "ETFs", gics: [] },
     { name: "Tech", gics: ["Information Technology"], pair: "it" },
     { name: "AI", gics: [], pair: "it" },
-    { name: "Media Entertainment", gics: ["Communication Services"] },
+    { name: "Media / Entertainment", gics: ["Communication Services"] },
     { name: "Consumer", gics: ["Consumer Discretionary", "Consumer Staples"] },
-    { name: "Healthcare Biotech", gics: ["Health Care"] },
-    { name: "Financials Fintech", gics: ["Financials"] },
+    { name: "Healthcare / Biotech", gics: ["Health Care"] },
+    { name: "Financials / Fintech", gics: ["Financials"] },
     { name: "Real Estate", gics: ["Real Estate"] },
-    { name: "Industrials Energy Defense", gics: ["Industrials", "Energy", "Utilities"] },
-    { name: "Metals Resources", gics: ["Materials"] },
+    { name: "Industrials / Energy / Defense", gics: ["Industrials", "Energy", "Utilities"] },
+    { name: "Metals / Resources", gics: ["Materials"] },
     { name: "Crypto", gics: [] },
     { name: "10-Baggers", gics: [] }
   ];
   const AI_TICKERS = {NVDA:1,AMD:1,AVGO:1,PLTR:1,SMCI:1,MU:1,ARM:1,TSM:1,MRVL:1,ANET:1,VRT:1,AI:1,SOUN:1,CRWV:1,NBIS:1};
   const BASKET_TICKERS = {ARKK:"10-Baggers"};
-  const SECTOR_BASKET = {"Index fund":"Core ETFs","Crypto":"Crypto","Communication Services":"Media Entertainment",
-    "Consumer Discretionary":"Consumer","Consumer Staples":"Consumer","Health Care":"Healthcare Biotech",
-    "Financials":"Financials Fintech","Real Estate":"Real Estate","Industrials":"Industrials Energy Defense",
-    "Energy":"Industrials Energy Defense","Utilities":"Industrials Energy Defense","Materials":"Metals Resources"};
+  const SECTOR_BASKET = {"Index fund":"ETFs","Crypto":"Crypto","Communication Services":"Media / Entertainment",
+    "Consumer Discretionary":"Consumer","Consumer Staples":"Consumer","Health Care":"Healthcare / Biotech",
+    "Financials":"Financials / Fintech","Real Estate":"Real Estate","Industrials":"Industrials / Energy / Defense",
+    "Energy":"Industrials / Energy / Defense","Utilities":"Industrials / Energy / Defense","Materials":"Metals / Resources"};
   function basketOf(tk, sector) {
     tk = (tk || "").toUpperCase();
     if (BASKET_TICKERS[tk]) return BASKET_TICKERS[tk];
