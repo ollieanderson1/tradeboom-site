@@ -36,7 +36,7 @@
     { name: "Crypto", gics: [] },
     { name: "10-Baggers", gics: [] }
   ];
-  const AI_TICKERS = {NVDA:1,AMD:1,AVGO:1,PLTR:1,SMCI:1,MU:1,ARM:1,TSM:1,MRVL:1,ANET:1,VRT:1,AI:1,SOUN:1,CRWV:1,NBIS:1};
+  const AI_TICKERS = {SMH:1,SOXX:1,NVDA:1,AMD:1,AVGO:1,PLTR:1,SMCI:1,MU:1,ARM:1,TSM:1,MRVL:1,ANET:1,VRT:1,AI:1,SOUN:1,CRWV:1,NBIS:1};
   const BASKET_TICKERS = {ARKK:"10-Baggers"};
   const SECTOR_BASKET = {"Index fund":"ETFs","Crypto":"Crypto","Communication Services":"Media / Entertainment",
     "Consumer Discretionary":"Consumer","Consumer Staples":"Consumer","Health Care":"Healthcare / Biotech",
@@ -49,6 +49,24 @@
     if (sec === "Information Technology") return AI_TICKERS[tk] ? "AI" : "Tech";
     return SECTOR_BASKET[sec] || "Other";
   }
+
+  /* Sector ETFs: each one holds a single sector, so it counts fully in that sector
+     (unlike broad index funds above, which spread across every sector). */
+  const SECTOR_ETFS = {
+    "Information Technology": ["XLK", "IGV", "SMH", "SOXX"],
+    "Financials": ["XLF", "KRE"],
+    "Health Care": ["XLV", "XBI"],
+    "Consumer Discretionary": ["XLY"],
+    "Communication Services": ["XLC"],
+    "Industrials": ["XLI", "ITA"],
+    "Consumer Staples": ["XLP"],
+    "Energy": ["XLE"],
+    "Utilities": ["XLU"],
+    "Real Estate": ["XLRE", "VNQ"],
+    "Materials": ["XLB", "GDX", "SIL", "COPX"],
+    "Crypto": ["IBIT"]
+  };
+  for (const [sec, list] of Object.entries(SECTOR_ETFS)) for (const tk of list) TICKER_SECTOR[tk] = sec;
 
   function sectorOf(tk) { if (INDEX_FUNDS[tk]) return "Index fund"; return TICKER_SECTOR[tk] || ""; }
 
@@ -155,5 +173,5 @@
     };
   }
 
-  return { GICS, SP_WEIGHTS, INDEX_FUNDS, TICKER_SECTOR, BASKETS, sectorOf, basketOf, compute, sanitize };
+  return { GICS, SP_WEIGHTS, INDEX_FUNDS, TICKER_SECTOR, SECTOR_ETFS, BASKETS, sectorOf, basketOf, compute, sanitize };
 });
