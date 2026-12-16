@@ -34,7 +34,9 @@
     { name: "Industrials / Energy / Defense", gics: ["Industrials", "Energy", "Utilities"] },
     { name: "Metals / Resources", gics: ["Materials"] },
     { name: "Crypto", gics: [] },
-    { name: "10-Baggers", gics: [] }
+    { name: "10-Baggers", gics: [] },
+    { name: "Recession Stocks", gics: [] },
+    { name: "Agentic Traders", gics: [] }
   ];
   const AI_TICKERS = {NVDA:1,AMD:1,AVGO:1,PLTR:1,SMCI:1,MU:1,ARM:1,TSM:1,MRVL:1,ANET:1,VRT:1,AI:1,SOUN:1,CRWV:1,NBIS:1};
   const BASKET_TICKERS = {ARKK:"ETFs"};
