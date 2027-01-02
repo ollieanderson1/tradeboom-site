@@ -123,6 +123,12 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--p1);outline-offset:
   <div id="chart-wrap"><div id="tip"></div><div id="chart"></div></div>
 </section>
 
+<section class="card" aria-label="My portfolio">
+  <h2>MY PORTFOLIO</h2>
+  <p class="sub" id="pie-sub"></p>
+  <div id="pie"></div>
+</section>
+
 <section class="card" aria-label="Holdings">
   <h2>HOLDINGS</h2>
   <p class="sub">Current positions by portfolio weight. <span class="tag active">Active</span> = my picks, <span class="tag">Index</span> = boring on purpose.</p>
@@ -239,6 +245,7 @@ function paint(S){
   }
   $("st-asof").textContent=S.asOf?fmtD(S.asOf):"—";
   chartDispatch();
+  drawPie(S.holdings||[]);
   drawHoldings(S.holdings||[]);
   drawSectors(S.holdings||[]);
   drawSide(S.holdings||[]);
@@ -374,6 +381,34 @@ ${xl}
   hit.addEventListener("mousemove",onmove);
   hit.addEventListener("touchmove",onmove,{passive:true});
   hit.addEventListener("mouseleave",()=>{tip.style.display="none";xh.style.display="none";});
+}
+
+/* Portfolio pie: percentages only. Uses live holdings once trades are logged; this snapshot until then. */
+const PIE_SNAPSHOT={asOf:"Dec 31, 2026",holdings:[{"tk":"VOO","basket":"ETFs","w":59.846},{"tk":"COPX","basket":"ETFs","w":0.866},{"tk":"ANET","basket":"AI","w":6.055},{"tk":"AVGO","basket":"AI","w":0.725},{"tk":"NVDA","basket":"AI","w":0.223},{"tk":"PENG","basket":"AI","w":0.188},{"tk":"PLTR","basket":"AI","w":0.033},{"tk":"RGLD","basket":"Metals / Resources","w":2.834},{"tk":"AYA","basket":"Metals / Resources","w":2.683},{"tk":"SKE","basket":"Metals / Resources","w":1.962},{"tk":"VZLA","basket":"Metals / Resources","w":0.362},{"tk":"SII","basket":"Metals / Resources","w":0.352},{"tk":"FNV","basket":"Metals / Resources","w":0.201},{"tk":"AEM","basket":"Metals / Resources","w":0.187},{"tk":"IAG","basket":"Metals / Resources","w":0.182},{"tk":"OGC","basket":"Metals / Resources","w":0.18},{"tk":"ARIS","basket":"Metals / Resources","w":0.16},{"tk":"AMZN","basket":"Consumer","w":4.104},{"tk":"COST","basket":"Consumer","w":1.781},{"tk":"DAL","basket":"Consumer","w":1.276},{"tk":"MAR","basket":"Consumer","w":1.226},{"tk":"WMT","basket":"Consumer","w":1.05},{"tk":"LULU","basket":"Consumer","w":0.878},{"tk":"MNST","basket":"Consumer","w":0.407},{"tk":"TSLA","basket":"Consumer","w":0.193},{"tk":"AAPL","basket":"Tech","w":1.43},{"tk":"GPRO","basket":"Tech","w":0.952},{"tk":"MSFT","basket":"Tech","w":0.233},{"tk":"GOOGL","basket":"Media / Entertainment","w":1.488},{"tk":"META","basket":"Media / Entertainment","w":1.12},{"tk":"OWL","basket":"Financials / Fintech","w":0.764},{"tk":"SOFI","basket":"Financials / Fintech","w":0.549},{"tk":"HOOD","basket":"Financials / Fintech","w":0.462},{"tk":"SPCX","basket":"Industrials / Energy / Defense","w":0.717},{"tk":"VST","basket":"Industrials / Energy / Defense","w":0.575},{"tk":"GEV","basket":"Industrials / Energy / Defense","w":0.313},{"tk":"CASH","basket":"Cash","w":3.442}]};
+const PIE_COLORS={"ETFs":"var(--n1)","AI":"var(--n2)","Metals / Resources":"var(--n3)","Consumer":"var(--n4)","Tech":"var(--n5)","Media / Entertainment":"var(--n6)","Financials / Fintech":"var(--n7)","Industrials / Energy / Defense":"var(--n8)"};
+function drawPie(live){
+  const el=$("pie"),snap=!live.length,H=snap?PIE_SNAPSHOT.holdings:live;
+  $("pie-sub").textContent="My current investments, by share of the total."+(snap?" As of the "+PIE_SNAPSHOT.asOf+" close.":"")+" Tap a slice to see it.";
+  const tot=H.reduce((a,h)=>a+h.w,0),by={};
+  H.forEach(h=>{const k=h.tk==="CASH"?"Cash":(h.basket||TBCompute.basketOf(h.tk,h.sector));(by[k]=by[k]||[]).push(h);});
+  const sum=a=>a.reduce((x,h)=>x+h.w,0),pct=w=>{const v=100*w/tot;return v<0.1?"<0.1%":v.toFixed(1)+"%";};
+  const groups=Object.keys(by).map(k=>({k,hs:by[k].sort((a,b)=>b.w-a.w),w:sum(by[k])})).sort((a,b)=>b.w-a.w);
+  const C=150,R=146;let a0=-Math.PI/2,segs="",leg="";
+  groups.forEach(g=>{
+    const col=PIE_COLORS[g.k]||"var(--dim)";
+    g.hs.forEach(h=>{
+      const f=h.w/tot,a1=a0+f*2*Math.PI,name=h.tk==="CASH"?"Cash":h.tk;
+      const at=a=>(C+R*Math.cos(a)).toFixed(2)+" "+(C+R*Math.sin(a)).toFixed(2);
+      const d=f>0.9999?`M${C} ${C-R} A${R} ${R} 0 1 1 ${C-0.01} ${C-R} Z`:`M${C} ${C} L${at(a0)} A${R} ${R} 0 ${f>0.5?1:0} 1 ${at(a1)} Z`;
+      segs+=`<path d="${d}" fill="${col}" stroke="var(--panel)" stroke-width="1" data-t="${esc(name+" · "+pct(h.w))}"><title>${esc(name+": "+pct(h.w))}</title></path>`;
+      a0=a1;
+    });
+    leg+=`<div style="padding:8px 0;border-bottom:1px solid var(--grid);"><div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;"><span style="width:10px;height:10px;border-radius:2px;background:${col};flex:none;"></span><span>${esc(g.k)}</span><span style="margin-left:auto;font-variant-numeric:tabular-nums;">${esc(pct(g.w))}</span></div>`+
+      (g.k==="Cash"?"":`<div style="font-size:12px;color:var(--dim);margin:2px 0 0 18px;">${g.hs.map(h=>`<span style="white-space:nowrap;">${esc(h.tk+" "+pct(h.w))}</span>`).join(" · ")}</div>`)+`</div>`;
+  });
+  const top=groups[0].hs[0],first=(top.tk==="CASH"?"Cash":top.tk)+" · "+pct(top.w);
+  el.innerHTML=`<div class="two-col" style="align-items:center;"><div style="text-align:center;"><svg viewBox="0 0 300 300" style="width:100%;max-width:320px;height:auto;" role="img" aria-label="Pie chart of my portfolio: ${esc(groups.map(g=>g.k+" "+pct(g.w)).join(", "))}">${segs}</svg><div id="pie-pick" aria-live="polite" style="font-size:15px;font-weight:700;margin-top:8px;">${esc(first)}</div></div><div>${leg}</div></div>`;
+  el.querySelectorAll("path").forEach(p=>["click","mouseenter"].forEach(ev=>p.addEventListener(ev,()=>{$("pie-pick").textContent=p.dataset.t;})));
 }
 
 function drawHoldings(H){
